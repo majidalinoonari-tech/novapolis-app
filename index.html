@@ -294,6 +294,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 const N=256,NN=N*N,BUYMW=150;
 const $=s=>document.getElementById(s);
 const fxc=$('fx'),ctx=fxc.getContext('2d');
@@ -3284,6 +3285,8 @@ function makeExpansion3Protos(){
 }
 /* ---------- homes and skyline towers: 3D models ---------- */
 function makeSkylineProtos(){
+ // curtain-wall glass with mullions: blue-grey, teal and bronze. Low roughness so the sky photo shows in it.
+ if(!MAT.fCurtain0){MAT.fCurtain0=facade('glass','#2c4a60','#30536c',{r:.06,m:.75,lit:.42,sky:'#c6d8e6'});MAT.fCurtain1=facade('glass','#2f5f62','#2e6266',{r:.06,m:.75,lit:.42,sky:'#c8dedb'});MAT.fCurtain2=facade('glass','#4d463e','#4a4239',{r:.07,m:.8,lit:.4,sky:'#d8cfc2'})}
  const pad=(b,s,m='concrete')=>b.fl(m,s*.98,.012,s*.98);
  const car=(b,x,z,m='blue',ry=0)=>{b.rbox(m,.1,.035,.05,x,.025,z,0,ry,0);b.rbox('darkglass',.06,.025,.045,x,.055,z,0,ry,0)};
  const palm=(b,x,z,s=1)=>{b.cyl('trunk',.008*s,.013*s,.22*s,x,0,z,5);for(let k=0;k<6;k++){const a=k*Math.PI/3;b.rbox('leaf',.11*s,.006,.03*s,x+Math.cos(a)*.05*s,.22*s,z+Math.sin(a)*.05*s,0,-a,.35)}};
@@ -3297,25 +3300,32 @@ function makeSkylineProtos(){
   b.cyl('metal',.09,.09,.55,-.12,.275,.35,12);b.sph('metal',.09,-.12,.55,.35,1,.7,1,12,6,Math.PI/2);b.tree(-.85,-.85,.8);b.tree(-.85,.85,.7);b.fl('gravel',.12,.014,.9,-.05,0,0)});
  P('duplex',b=>{pad(b,1,'lawn');for(const[x,m,r]of[[-.22,'fH2','R2'],[.22,'fH1','R3']]){b.box(m,null,.42,.28,.46,x,0,-.08);b.gable(r,m,.42,.46,.12,x,.28,-.08);b.fl('wood',.08,.13,.012,x,0,.155);b.fl('concrete',.1,.014,.28,x,0,.32)}b.fl('white',.012,.3,.48,0,0,-.08);car(b,-.36,.36,'white',Math.PI/2)});
  P('midrise',b=>{pad(b,1);b.bld('fApt1','roofFlat',.78,.66,0,10,0,-.04,'concrete');rings(b,'white',.78,.66,0,10,2,0,-.04);b.box('fShop2',null,.8,FH,.68,0,0,-.04);b.fl('darkmetal',.2,.06,.2,.2,10*FH,-.1);b.tree(-.4,.42,.55);b.tree(.4,.42,.55)});
- P('condotower',b=>{pad(b,1,'stone');b.bld('fShop2','roofFlat',.82,.82,0,2,0,0,'concrete');b.bld('glassTw','roofFlat',.62,.62,2,34,0,0,'white');for(let f=4;f<34;f+=3)b.fl('white',.66,.012,.66,0,f*FH,0);b.bld('glassTw','roofFlat',.4,.4,34,37,0,0,'white');spire(b,37*FH,.4)});
+ P('condotower',b=>{pad(b,1,'stone');b.bld('fShop2','roofFlat',.82,.82,0,2,0,0,'concrete');b.bld('fCurtain0','roofFlat',.62,.62,2,34,0,0,'white');for(let f=4;f<34;f+=3)b.fl('white',.66,.012,.66,0,f*FH,0);b.bld('fCurtain0','roofFlat',.4,.4,34,37,0,0,'white');spire(b,37*FH,.4)});
  P('skygarden',b=>{pad(b,2,'stone');b.fl('lawn',1.6,.02,.5,0,0,.65);for(const[x,z,h,w]of[[-.5,-.4,30,.6],[.45,-.45,40,.62],[0,.25,22,.62]]){b.bld('fApt2','roofFlat',w,w,0,h,x,z,'concrete');for(let f=5;f<h;f+=5){const s=f%10?1:-1;b.fl('concrete',w*.5,.03,.18,x+s*w*.25,f*FH,z+w/2+.08);b.tree(x+s*w*.3,z+w/2+.1,.35)}b.fl('lawn',w*.9,.02,w*.9,x,h*FH,z);b.tree(x-.12,z,.45);b.tree(x+.14,z+.1,.4)}for(let k=0;k<5;k++)b.tree(-.8+k*.4,.85,.6)});
- P('stackedtower',b=>{pad(b,1,'stone');b.bld('fShop2','roofFlat',.8,.8,0,2,0,0,'concrete');for(let k=0;k<9;k++){const h=hash(k*977+31),x=((h%100)/100-.5)*.18,z=(((h>>>8)%100)/100-.5)*.18;b.rbox(k%3?'glassTw':'fGlass1',.62,.48,.5,x,2*FH+.24+k*.48,z,0,k*.45,0);b.rbox('white',.64,.02,.52,x,2*FH+.48+k*.48,z,0,k*.45,0)}spire(b,2*FH+9*.48,.3)});
- P('spiretower',b=>{pad(b,1,'stone');const st=[[.8,0,8],[.7,8,22],[.58,22,36],[.46,36,46],[.32,46,52]];for(const[w,f0,f1]of st){b.bld('glassTw','roofFlat',w,w,f0,f1,0,0,'white');b.fl('metal',w+.03,.02,w+.03,0,f1*FH,0)}b.cyl('metal',.012,.05,1.6,0,52*FH+.8,0,8);b.sph('redlight',.016,0,52*FH+1.6,0)});
+ P('stackedtower',b=>{pad(b,1,'stone');b.bld('fShop2','roofFlat',.8,.8,0,2,0,0,'concrete');for(let k=0;k<9;k++){const h=hash(k*977+31),x=((h%100)/100-.5)*.18,z=(((h>>>8)%100)/100-.5)*.18;b.rbox(k%3?'fCurtain1':'fGlass1',.62,.48,.5,x,2*FH+.24+k*.48,z,0,k*.45,0);b.rbox('white',.64,.02,.52,x,2*FH+.48+k*.48,z,0,k*.45,0)}spire(b,2*FH+9*.48,.3)});
+ P('spiretower',b=>{pad(b,1,'stone');const st=[[.8,0,8],[.7,8,22],[.58,22,36],[.46,36,46],[.32,46,52]];for(const[w,f0,f1]of st){b.bld('fCurtain0','roofFlat',w,w,f0,f1,0,0,'white');b.fl('metal',w+.03,.02,w+.03,0,f1*FH,0)}b.cyl('metal',.012,.05,1.6,0,52*FH+.8,0,8);b.sph('redlight',.016,0,52*FH+1.6,0)});
  P('lotustower',b=>{pad(b,1,'lawn');b.cyl('concrete',.12,.2,4.2,0,2.1,0,16);b.cyl('fGlass0',.24,.22,.4,0,4.4,0,16,true);for(let k=0;k<8;k++){const a=k*Math.PI/4;b.rbox('white',.16,.6,.03,Math.cos(a)*.24,4.65,Math.sin(a)*.24,0,-a+Math.PI/2,-.5).rbox('white',.12,.5,.03,Math.cos(a+.39)*.2,4.62,Math.sin(a+.39)*.2,0,-(a+.39)+Math.PI/2,-.3)}b.sph('gold',.08,0,4.75,0);for(let k=0;k<6;k++){const a=k*Math.PI/3;b.tree(Math.cos(a)*.38,Math.sin(a)*.38,.5)}});
  P('sailhotel',b=>{pad(b,1,'sand');const n=46;for(let k=0;k<n;k++){const t=k/n,d=.78*(1-t*t)+.06,y=k*FH;b.fl(k%4?'glass':'white',.34,FH,d,-.12,y,-.05+(.78-d)/2*.9)}b.box('white',null,.06,n*FH,.08,-.32,0,-.42);b.rbox('white',.04,n*FH*1.02,.04,.2,n*FH/2,.3,-.35,0,0);
   b.cyl('white',.18,.18,.02,.12,n*FH*.82,-.3,16);b.fl('yellow',.12,.022,.02,.12,n*FH*.82,-.3);b.fl('water',.3,.02,.2,.25,0,.3);palm(b,.4,.42,.9)});
  P('twinarch',b=>{pad(b,2,'stone');for(const x of[-.5,.5]){b.bld('fShop2','roofFlat',.75,.75,0,3,x,0,'concrete');for(const[w,f0,f1]of[[.6,3,40],[.5,40,56],[.38,56,62]]){b.bld('fGlass1','roofFlat',w,w,f0,f1,x,0,'metal');rings(b,'metal',w,w,f0,f1,4,x,0)}b.cyl('metal',.01,.04,.9,x,62*FH+.45,0,8)}
   b.box('darkmetal',null,.62,FH*1.6,.14,0,40*FH,0);b.rbox('darkmetal',.02,.9,.02,-.2,40*FH-.4,0,0,0,-.5).rbox('darkmetal',.02,.9,.02,.2,40*FH-.4,0,0,0,.5);for(let k=0;k<4;k++)b.tree(-.8+k*.53,.85,.55)});
  P('obelisk',b=>{pad(b,1,'stone');b.lathe('darkglass',[[0,0],[.56,0],[.5,.3],[.34,6.2],[.18,6.8],[0,7.3]],0,0,0,4);for(let k=1;k<14;k++){const y=k*.46,r=.5-(k*.46)*.026;b.lathe('gold',[[r*1.01,y],[r*1.01,y+.012]],0,0,0,4,1)}b.lathe('gold',[[.19,6.78],[0,7.32]],0,0,0,4)});
- P('looptower',b=>{pad(b,2,'stone');const H=46*FH;for(const s of[-1,1]){for(let k=0;k<46;k++){const y=k*FH,x=s*(.62-k*.0045);b.fl(k%5?'glassTw':'darkmetal',.42,FH,.62,x,y,0)}}
-  b.fl('glassTw',1.46,FH*7,.62,0,H,0);for(let k=0;k<8;k++)b.fl('darkmetal',1.48,.012,.64,0,H+k*FH,0);b.fl('darkmetal',.62,.02,.64,0,H-.01,0);b.fl('roofFlat',1.44,.01,.6,0,H+7*FH,0);b.cyl('metal',.006,.02,.5,.5,H+7*FH+.25,0,6)});
- P('supertall',b=>{pad(b,2,'stone');b.fl('lawn',1.9,.02,.3,0,0,.8);const st=[[1.5,0,4,'fShop2'],[1.3,4,32,'glassTw'],[1.05,32,58,'glassTw'],[.8,58,78,'glassTw'],[.55,78,90,'glassTw'],[.36,90,96,'fGlass1']];
+ P('looptower',b=>{pad(b,2,'stone');const H=46*FH;for(const s of[-1,1]){for(let k=0;k<46;k++){const y=k*FH,x=s*(.62-k*.0045);b.fl(k%5?'fCurtain2':'darkmetal',.42,FH,.62,x,y,0)}}
+  b.fl('fCurtain2',1.46,FH*7,.62,0,H,0);for(let k=0;k<8;k++)b.fl('darkmetal',1.48,.012,.64,0,H+k*FH,0);b.fl('darkmetal',.62,.02,.64,0,H-.01,0);b.fl('roofFlat',1.44,.01,.6,0,H+7*FH,0);b.cyl('metal',.006,.02,.5,.5,H+7*FH+.25,0,6)});
+ P('supertall',b=>{pad(b,2,'stone');b.fl('lawn',1.9,.02,.3,0,0,.8);const st=[[1.5,0,4,'fShop2'],[1.3,4,32,'fCurtain0'],[1.05,32,58,'fCurtain0'],[.8,58,78,'fCurtain0'],[.55,78,90,'fCurtain0'],[.36,90,96,'fGlass1']];
   for(const[w,f0,f1,m]of st){b.bld(m,'roofFlat',w,w,f0,f1,0,0,'white');for(let f=f0+3;f<f1;f+=6)b.fl('white',w+.02,.014,w+.02,0,f*FH,0);b.fl('metal',w+.05,.03,w+.05,0,f1*FH,0)}
   b.cyl('metal',.015,.07,2.4,0,96*FH+1.2,0,8);b.sph('redlight',.02,0,96*FH+2.4,0);for(let k=0;k<5;k++)b.tree(-.8+k*.4,.85,.6)});
 }
 /* ---------- sky, light, post ---------- */
 const sky=new Sky();sky.scale.setScalar(800);scene.add(sky);const SU=sky.material.uniforms;SU.turbidity.value=4;SU.rayleigh.value=1.4;SU.mieCoefficient.value=.004;SU.mieDirectionalG.value=.82;
 const envScene=new THREE.Scene(),sky2=new THREE.Mesh(sky.geometry,sky.material);sky2.scale.setScalar(50);envScene.add(sky2);
+/* a real photographed sky (Poly Haven HDRI) blended over the procedural sky by day: glass and water reflect real clouds */
+const skyHDR=new THREE.Mesh(new THREE.SphereGeometry(20,48,24),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,opacity:0,depthWrite:false,fog:false,color:0x000000}));
+skyHDR.scale.x=-1;envScene.add(skyHDR);
+try{const t=await new RGBELoader().loadAsync('./tex/sky.hdr'),d=t.image.data,F=THREE.DataUtils;let sum=0,n=0;
+ // clamp the sun out of the photo (the game has its own sun) and bring the sky to a steady brightness
+ for(let k=0;k<d.length;k+=4){for(let c=0;c<3;c++){const v=Math.min(F.fromHalfFloat(d[k+c]),3);d[k+c]=F.toHalfFloat(v);sum+=v;n++}}
+ t.needsUpdate=true;skyHDR.material.map=t;skyHDR.material.color.setScalar(.9/(sum/n));skyHDR.material.needsUpdate=true}catch(e){console.warn('sky photo missing')}
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,envT=-1;
 const hemi=new THREE.HemisphereLight(0xd6e8ff,0x4d5a3c,.5);scene.add(hemi);
 const sunL=new THREE.DirectionalLight(0xffffff,2.6);sunL.castShadow=true;sunL.shadow.bias=-.0003;sunL.shadow.normalBias=.03;scene.add(sunL,sunL.target);
@@ -3660,6 +3670,7 @@ function lighting(){const ang=tod*Math.PI*2,elev=(cycle?Math.cos(ang):1)*1.1+.06
  sunL.target.position.set(CAM.tx,CAM.ty,CAM.tz);sunL.position.copy(sunL.target.position).addScaledVector(L,90);
  for(const m of NIGHTM)m.emissiveIntensity=nt*.85*m.userData.night*(G.flare?.1:1);for(const m of LAMPM)m.emissiveIntensity=.15+nt*m.userData.k;
  SNOWU.value=SNOW*.95;if(bloom){bloom.strength=.12+nt*.55;bloom.threshold=.9-nt*.1}
+ skyHDR.material.opacity=(GFX=='low'?0:.85)*clamp(Math.sin(elev)*4-.1,0,1)*(1-rain*.7)*(skyHDR.material.map?1:0);
  if(Math.abs(tod-envT)>(GFX=='high'?.01:GFX=='medium'?.03:.08)||envT<0){envT=tod;const old=envRT;envRT=pmrem.fromScene(envScene,0,.1,100);scene.environment=envRT.texture;if(old)old.dispose()}
  return fc}
 function updCam(dt){const k=1-Math.pow(.001,dt/1000);

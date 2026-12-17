@@ -22,3 +22,5 @@ and open it again: the new version is used from then on.
 
 Uses [three.js](https://threejs.org) (MIT licence, see `lib/three/LICENSE`)
 and the Rubik font (SIL Open Font License).
+
+Textures: ambientCG.com (CC0). Sky photo: Poly Haven (CC0). See tex/CREDITS.txt.

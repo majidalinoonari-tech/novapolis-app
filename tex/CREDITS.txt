@@ -1,0 +1,14 @@
+Textures from ambientCG.com, licensed CC0 1.0 (public domain). Assets used:
+  asphalt: Asphalt025C
+  sidewalk: Tiles141
+  concrete: Concrete034
+  grass: Grass004
+  dirt: Ground103
+  sand: Ground080
+  rock: Rock030
+  brick: Bricks105
+  plaster: Plaster002
+  roofgravel: Gravel043
+  rooftiles: RoofingTiles014A
+  paving: PavingStones150
+Sky: kloofendal_48d_partly_cloudy_puresky from polyhaven.com, licensed CC0 1.0.
