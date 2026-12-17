@@ -1,4 +1,4 @@
-# Novapolis — city builder (iPhone / iPad app)
+# Skyrise Empire — city builder (iPhone / iPad app)
 
 A 3D city-building and world-strategy game that runs in the browser and installs
 on an iPhone or iPad home screen. After the first visit it works offline.
@@ -8,9 +8,9 @@ on an iPhone or iPad home screen. After the first visit it works offline.
 1. Open **https://majidalinoonari-tech.github.io/novapolis-app/** in **Safari**.
 2. Wait until the city appears (the first load downloads about 12 MB).
 3. Tap **Share** (the square with the arrow) → **Add to Home Screen** → **Add**.
-4. Open **Novapolis** from the home screen. It runs full screen, like an app.
+4. Open **Skyrise** from the home screen. It runs full screen, like an app.
 
-Graphics: **Menu → Graphics** switches High / Medium / Low. The choice is kept.
+Graphics: the **Graphics** button on the start screen, or **Menu → Graphics**, switches High / Medium / Low. The choice is kept.
 Your city is saved on the phone, inside the home-screen app.
 
 ## Updating

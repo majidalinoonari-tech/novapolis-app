@@ -1,12 +1,12 @@
 {
- "name": "Novapolis \u2014 city builder",
- "short_name": "Novapolis",
+ "name": "Skyrise Empire \u2014 city builder",
+ "short_name": "Skyrise",
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",
  "orientation": "any",
- "background_color": "#7cb9e0",
- "theme_color": "#1f3a5c",
+ "background_color": "#0b1220",
+ "theme_color": "#0b1220",
  "icons": [
   {
    "src": "icon-192.png",
