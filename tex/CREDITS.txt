@@ -11,4 +11,4 @@ Textures from ambientCG.com, licensed CC0 1.0 (public domain). Assets used:
   roofgravel: Gravel043
   rooftiles: RoofingTiles014A
   paving: PavingStones150
-Sky: kloofendal_48d_partly_cloudy_puresky from polyhaven.com, licensed CC0 1.0.
+Sky (sky.png, converted from .hdr): kloofendal_48d_partly_cloudy_puresky from polyhaven.com, licensed CC0 1.0.
