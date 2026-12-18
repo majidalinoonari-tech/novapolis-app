@@ -920,7 +920,18 @@ function calcNearW(){for(let i=0;i<NN;i++){const x=i%N,y=i/N|0;let f=0;for(let d
 
 /* ---------- simulation ---------- */
 const useOf=i=>{if(zone[i]&&lvl[i]&&!kind[i])return lvl[i]*ZUSE[zone[i]];if(isPart(i))return 0;const d=D[kind[i]];return d&&d.use||0};
-const supAt=i=>{if(G.flare)return 0;const d=D[kind[i]];return(d&&d.sup&&!(isPart(i))?d.sup:0)+(G.deals.buy&&i===ST.edge?BUYMW:0)};
+const supAt=i=>{if(G.flare)return 0;const d=D[kind[i]];return(d&&d.sup&&!(isPart(i))?d.sup*powF(d.key):0)+(G.deals.buy&&i===ST.edge?BUYMW:0)};
+/* realistic power: sun and wind change through the day and with the weather, batteries cover the dark hours,
+   people use more power in the evening than at night. Fuel, nuclear and water plants run steadily. */
+const PW_SUN=new Set(['solar','rooftopsol','floatsol']),PW_WIND=new Set(['wind','offwind','floatwind']),PW_TIDE=new Set(['tidal','wave','buoypow']);
+function hourNow(){return(G.t%1)*24}
+function sunF(){const h=hourNow(),s=Math.max(0,Math.sin(Math.PI*(h-6)/12));return s*(WX.type=='clear'?1:WX.type=='snow'?.3:.45)}
+function windF(){const base=.55+.35*Math.sin(G.t*2.1+Math.sin(G.t*.37)*3);return WX.type=='clear'?base:WX.type=='storm'?1.2:base+.25}
+function powF(k){if(PW_SUN.has(k))return sunF();if(k=='csp')return Math.max(.45,sunF()); // molten-salt storage keeps some output at night
+ if(PW_WIND.has(k))return Math.min(1.25,windF()+(k=='wind'?0:.15));if(PW_TIDE.has(k))return .55+.45*Math.abs(Math.sin(G.t*Math.PI*2/ .517));
+ if(k=='battery')return sunF()<.35?1:.25;return 1}
+function demandF(){const h=hourNow();return h<6?.7:h<9?.92:h<17?1:h<22?1.15:.85}
+const PW_FIRST=new Set(['health','police','fire','water']);
 const cond=i=>(kind[i]&&kind[i]!==RUB)||zone[i]||(ugA[i]&1);
 const isBld=i=>(zone[i]&&lvl[i]&&!kind[i])||(kind[i]>2&&kind[i]!==RUB&&kind[i]!==RAIL&&!(isPart(i)));
 const onEdge=i=>{const x=i%N,y=i/N|0;return x==0||y==0||x==N-1||y==N-1};
@@ -938,15 +949,18 @@ function seaCables(){const L=new Map();for(let i=0;i<NN;i++){const d=D[kind[i]];
    for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(seen[j])continue;seen[j]=1;
     if(terr[j]!=1&&cond(j)){found=j;break}if(terr[j]==1||!cond(j))q.push(j)}}
   if(found>=0){(L.get(i)||L.set(i,[]).get(i)).push(found);(L.get(found)||L.set(found,[]).get(found)).push(i)}}return L}
-function calcPower(){pow.fill(0);const seen=new Uint8Array(NN);let sup=0,served=0,need=0;const SEA=seaCables();
- for(let i=0;i<NN;i++)need+=useOf(i);
+function calcPower(){pow.fill(0);const seen=new Uint8Array(NN);let sup=0,served=0,need=0;const SEA=seaCables(),df=demandF();
+ for(let i=0;i<NN;i++)need+=useOf(i)*df;
  for(let s=0;s<NN;s++){if(seen[s]||!supAt(s))continue;const comp=[s];seen[s]=1;let sp=0;
   for(let h=0;h<comp.length;h++){const i=comp[h];sp+=supAt(i);const x=i%N,y=i/N|0;
    for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(!seen[j]&&cond(j)){seen[j]=1;comp.push(j)}}const sc=SEA.get(i);if(sc)for(const j of sc)if(!seen[j]){seen[j]=1;comp.push(j)}}
-  let cum=0;for(const i of comp){const u=useOf(i);if(cum+u<=sp){cum+=u;pow[i]=1}}
+  // when there is not enough, hospitals, police, fire stations and water get power first
+  let cum=0;for(const first of[1,0])for(const i of comp){if(pow[i])continue;const d=D[kind[i]],crit=!!(d&&PW_FIRST.has(d.cov));if(crit!=!!first)continue;const u=useOf(i)*df;if(cum+u<=sp){cum+=u;pow[i]=1}}
   sup+=sp;served+=cum}
  for(let i=0;i<NN;i++)if(isPart(i))pow[i]=pow[anc(i)];
- ST.sup=sup;ST.use=need;ST.served=served}
+ ST.sup=Math.round(sup);ST.use=Math.round(need);ST.served=Math.round(served);ST.sunF=sunF();ST.windF=windF();ST.demF=df;powWarn()}
+// one tip at dusk when sun power is gone and the grid falls short
+function powWarn(){const h=hourNow();if(h>18&&h<20&&ST.use>ST.sup&&G.t-(G.pwTip||-99)>20){G.pwTip=G.t;let sol=0;for(const d of D)if(d&&PW_SUN.has(d.key))sol+=cnt(d.key);if(sol)news('Sunset: solar panels have stopped. Build batteries, gas, hydro or nuclear to keep the lights on at night.','bad')}}
 function stamp(i,r,a,flat){const x=i%N,y=i/N|0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const d=Math.hypot(dx,dy);if(d>r)continue;const v=flat?1:1-d/(r+1)*.85,j=ny*N+nx;if(a[j]<v)a[j]=v}}
 function calcCov(){for(const k in COV)COV[k].fill(0);
  for(let i=0;i<NN;i++){const d=D[kind[i]];if(!d||!d.cov||(isPart(i))||(d.use&&!pow[i]))continue;stamp(i,d.r,COV[d.cov],d.cov=='water');if(d.cov2)stamp(i,Math.round(d.r*.8),COV[d.cov2])}
@@ -1317,12 +1331,14 @@ const RSTY=[
  {bg:'#5e544a',n0:70,nr:80,bed:'#6e6252',bw:58,slp:'#4a3424',sw:48,rail:'#a99a8c',rails:[-12.5,12.5]},
  {deck:1,bed:'#a7a59f',bw:64,slp:'#8a8882',sw:46,rail:'#d9dde0',rails:[-11.5,11.5]},
  {deck:1,bed:'#d9d6cf',bw:22,slp:null,rail:'#9aa0a6',rails:[0]}];
-function railDraw(y,m,st){if(!m)m=3;const R=m&1,L=m&2,Dn=m&4,U=m&8;
+// railway and freight lines show the real 3D track model (sleepers and rails) once it has loaded; the bed stays painted
+RSTY[0].m3d=RSTY[2].m3d=1;let rail3d=false;
+function railDraw(y,m,st){if(!m)m=3;const R=m&1,L=m&2,Dn=m&4,U=m&8,m3=rail3d&&st.m3d;
  if(!st.deck){y.fillStyle=st.bg;y.fillRect(0,0,120,120);for(let k=0;k<900;k++){const v=st.n0+tr()*st.nr|0;y.fillStyle=`rgb(${v},${v-6},${v-14})`;y.fillRect(tr()*120,tr()*120,2,2)}}
  const band=(w,col)=>{y.fillStyle=col;const a=60-w/2;if(R)y.fillRect(60,a,60,w);if(L)y.fillRect(0,a,60,w);if(Dn)y.fillRect(a,60,w,60);if(U)y.fillRect(a,0,w,60);y.fillRect(a,a,w,w)};
  band(st.bw,st.bed);if(st.deck){y.fillStyle='rgba(0,0,0,.18)';band(st.bw,'rgba(0,0,0,.12)');band(st.bw-6,st.bed)}
- if(st.slp){y.fillStyle=st.slp;for(let k=0;k<8;k++){const p=4+k*15;if((R&&p>=56)||(L&&p<64))y.fillRect(p,60-st.sw/2,7,st.sw);if((Dn&&p>=56)||(U&&p<64))y.fillRect(60-st.sw/2,p,st.sw,7)}}
- y.fillStyle=st.rail;for(const o of st.rails){const a=60+o;if(R)y.fillRect(60,a-1.5,60,3);if(L)y.fillRect(0,a-1.5,60,3);if(Dn)y.fillRect(a-1.5,60,3,60);if(U)y.fillRect(a-1.5,0,3,60)}}
+ if(st.slp&&!m3){y.fillStyle=st.slp;for(let k=0;k<8;k++){const p=4+k*15;if((R&&p>=56)||(L&&p<64))y.fillRect(p,60-st.sw/2,7,st.sw);if((Dn&&p>=56)||(U&&p<64))y.fillRect(60-st.sw/2,p,st.sw,7)}}
+ if(!m3){y.fillStyle=st.rail;for(const o of st.rails){const a=60+o;if(R)y.fillRect(60,a-1.5,60,3);if(L)y.fillRect(0,a-1.5,60,3);if(Dn)y.fillRect(a-1.5,60,3,60);if(U)y.fillRect(a-1.5,0,3,60)}}}
 let RAILTEX=null,RAILMAT=null,railMeshes=[],subMesh=null;
 function railMats(){if(RAILMAT)return;RAILTEX=RSTY.map(st=>atlas((y,m)=>railDraw(y,m,st)));
  RAILMAT=RAILTEX.map((tx,t)=>new THREE.MeshStandardMaterial({map:tx,roughness:RSTY[t].deck?.8:.95,alphaTest:RSTY[t].deck?.5:0,side:RSTY[t].deck?THREE.DoubleSide:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))}
@@ -1385,7 +1401,7 @@ function nearStation(i,ty){const x=i%N,y=i/N|0;for(let dy=-1;dy<=1;dy++)for(let 
 function drawTrains(){if(subMesh)subMesh.visible=subVis();const sv=subVis();
  for(const tn of trains){if(tn.g==9&&!sv)continue;const set=TCARS[tn.ty]||TCARS.pax,gap=tn.ty=='tram'?.32:.4;
   for(let w=0;w<tn.n;w++){const[x,z]=pathPt(tn,tn.t-w*gap),[x2,z2]=pathPt(tn,tn.t-w*gap+.05);const ti=clamp(z|0,0,N-1)*N+clamp(x|0,0,N-1);
-   const y=tn.g==9?hAt(x,z)+.08:gy(x,z)+.02+(kind[ti]==RAIL?ELEV[railRT(ti)]:0);DUM.position.set(x,y,z);DUM.scale.set(1,1,1);if(Math.hypot(x2-x,z2-z)>1e-4)DUM.lookAt(x2,y,z2);
+   const y=tn.g==9?hAt(x,z)+.08:gy(x,z)+(kind[ti]==RAIL&&rail3d&&RSTY[railRT(ti)].m3d?.03:.02)+(kind[ti]==RAIL?ELEV[railRT(ti)]:0);DUM.position.set(x,y,z);DUM.scale.set(1,1,1);if(Math.hypot(x2-x,z2-z)>1e-4)DUM.lookAt(x2,y,z2);
    let key=w==0?set[0]:set.length>2?set[1+((tn.seed+w*7)%(set.length-1))]:set[1];if(tn.ty=='hsr'&&w==tn.n-1){DUM.rotateY(Math.PI);key='bulletH'}key=rmTrain(key,(tn.seed|0)+(w==0?0:1));DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}}}
 
 /* ---- trams on tram streets ---- */
@@ -1678,7 +1694,7 @@ function warDay(wr){const w=G.w,me=w.me;wr.days++;
  let d=(ratio-.5)*8+(R()-.5)*3;d=warMod(wr,d);if(d<0&&wr.a==me)d*=1-techE('def');if(d>0&&wr.b==me)d*=1-techE('def');wr.front=clamp(wr.front+d,-100,100);
  const loss=(side,share)=>{if(side==me){const a=w.n.army;for(const u of UNITS)if(a[u.k]>0&&R()<share*6)a[u.k]=Math.max(0,a[u.k]-1)}else w.c[side].mil=Math.max(1,w.c[side].mil*(1-share*.6))};
  loss(wr.a,(1-ratio)*.01);loss(wr.b,ratio*.01);
- if((wr.a==me||wr.b==me)&&R()<.04*(1-techE('def'))*(1-Math.min(.6,cnt('missiled')*.2+cnt('shield')*.3))*(1-airDefRed())){const en=wr.a==me?wr.b:wr.a;if(powerOf(en)>myPower()*.5&&typeof startDisaster=='function'&&ST.pop>200){news(`Air raid! ${dispName(WG[en].n)} bombed ${G.name}.`,'bad');startDisaster('fire');wlog(`${dispName(WG[en].n)} bombed ${G.name}.`,'bad')}}
+ if((wr.a==me||wr.b==me)&&R()<.04*(1-techE('def'))*(1-Math.min(.6,cnt('missiled')*.2+cnt('shield')*.3))*(1-airDefRed())){const en=wr.a==me?wr.b:wr.a;if(powerOf(en)>myPower()*.5&&typeof startDisaster=='function'&&ST.pop>200){if(typeof raidFx=='function')raidFx();news(`Air raid! ${dispName(WG[en].n)} bombed ${G.name}.`,'bad');startDisaster('fire');wlog(`${dispName(WG[en].n)} bombed ${G.name}.`,'bad')}}
  if(wr.front>=100)endWar(wr,wr.a,wr.b);else if(wr.front<=-100)endWar(wr,wr.b,wr.a);
  else if(wr.a!=me&&wr.b!=me&&wr.days>120&&R()<.03){w.wars.splice(w.wars.indexOf(wr),1);w.c[wr.a].truce=w.c[wr.b].truce=G.t+90;wlog(`${dispName(WG[wr.a].n)} and ${dispName(WG[wr.b].n)} signed a peace treaty.`)}}
 function annex(t,by){const w=G.w;for(let j=0;j<WN;j++)if(own(j)==t)w.c[j].o=by;w.c[t].o=by;w.c[t].vas=-1;w.c[t].tr=0;w.c[t].al=0;w.c[t].pact=0;
@@ -3392,6 +3408,7 @@ function rmPump(){while(rmBusy<2&&RMQ.length){const k=RMQ.shift(),m=RMK[k];rmBus
   RML.add(k);const dk=m.fly?k+'_f':m.v?k:null;
   if(dk){if(dk!=k){PROTO[dk]=p;const s2=IMS[dk];if(s2){if(s2.mesh){scene.remove(s2.mesh);s2.mesh.dispose()}s2.mesh=null;s2.cap=0;s2.p=p}}
    if(!DYN_KEYS.includes(dk))DYN_KEYS.push(dk);const pool=m.fly?'plane3':RM_POOL[m.t];(RMV[pool]||(RMV[pool]=[])).push(dk)}
+  if(k==RM_RAIL)railModelReady(p);
   if(!m.v)rmDirty=1})
  .catch(e=>{console.warn('model '+m.f+' did not load',e);RMP[k]='fail'}).finally(()=>{rmBusy--;rmPump()})}}
 // plop buildings load when the map uses them or the player picks them
@@ -3436,6 +3453,24 @@ function rmOnWater(k){const d=D[k];return d&&RMK[d.key]&&RMK[d.key].w}
 for(const m of REALM)if(m.w&&TOOLS[m.k])TOOLS[m.k].onWater=1;
 // icons come from one pre-rendered picture sheet instead of being drawn at start-up
 try{rmAtlas=await new THREE.ImageLoader().loadAsync('./models/icons.webp')}catch(e){}
+
+/* ---------- the real rail track: one model piece per half tile along every rail line ---------- */
+const RM_RAIL='rm_m09b_0';
+function railModelReady(p){const g=p.geo.clone();g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,l=b.max.z-b.min.z,h=b.max.y-b.min.y;
+ // half a tile long, sleepers as wide as the painted bed, kept low so trains ride on top
+ g.translate(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);g.scale(.36/w,Math.min(1,.022/h),.5/l);g.computeBoundingBox();g.computeBoundingSphere();
+ const mats=p.mats.map(m=>{const c=m.clone();c.transparent=false;c.opacity=1;c.depthWrite=true;c.alphaTest=0;c.alphaMap=null;c.polygonOffset=true;c.polygonOffsetFactor=-4;c.polygonOffsetUnits=-4;c.needsUpdate=true;return c});
+ PROTO.railM={geo:g,mats,em:[],top:.022,hub:null};rail3d=true;RAILMAT=null;if(RAILTEX)RAILTEX.forEach(t=>t.dispose());RAILTEX=null;try{buildRails()}catch(e){}rmDirty=1}
+function railTrack3d(i,x,z){if(!rail3d)return;const rt=railRT(i);if(!RSTY[rt].m3d)return;let m=nmask(i,RAIL);if(!m)m=3;
+ const cx=x+.5,cz=z+.5,Q=Math.PI/2,w=terr[i]==1;
+ const seg=(dx,dz)=>{const px=cx+dx*.25,pz=cz+dz*.25;imPush('railM',px,(w?DECK:Math.max(0,hAt(px,pz)))+.008,pz,dx?Q:0)};
+ if(m&1)seg(1,0);if(m&2)seg(-1,0);if(m&4)seg(0,1);if(m&8)seg(0,-1)}
+if(rmAtlas)rmNeed(RM_RAIL,1);
+// army, air and sea models come out of their bases, rail pieces are the real track, so they are not offered as loose pieces;
+// ones already in a saved city stay where they are and keep working
+{const LOOSE=new Set(['mil','art','sam','bomb','airm','heli','navy','ship','road']);
+ for(const c of RM_CATS)c.t=c.t.filter(k=>!LOOSE.has(RMK[k].t));
+ for(const c of RM_CATS.filter(c=>!c.t.length)){const n=CATS.indexOf(c);if(n>=0)CATS.splice(n,1)}}
 // a copy of the game without the models folder (the single-file web page) hides the 3D model menus
 if(rmAtlas)setTimeout(rmLoadVehicles,4000);else for(const c of RM_CATS){const n=CATS.indexOf(c);if(n>=0)CATS.splice(n,1)}
 {const _mi=makeIcons;makeIcons=function(){const keep={};for(const m of REALM)if(TOOLS[m.k]){keep[m.k]=TOOLS[m.k];delete TOOLS[m.k]}
@@ -3711,6 +3746,7 @@ function buildStatic(){imBegin();EMIT=[];HUBS=[];TOP.fill(0);const mx=new THREE.
   if(t==3&&!k&&!zone[i]){const h=hash(i),nT=2+(h%3);for(let n=0;n<nT;n++){const hh=hash(h+n*7919),ox=.18+(hh%640)/1000,oz=.18+((hh>>>10)%640)/1000,s=.85+((hh>>>20)%50)/100,con=el[i]>=2?(hh&1):((hh>>>3)%5==0);const X=x+ox,Z=z+oz;imPush(con?'treeC':'treeD',X,hAt(X,Z),Z,(hh%628)/100,s*1.1,s*1.1,TREEC[hh%5])}continue}
   if(k==1&&t!=1)roadProps(i,x,z);
   if(k==RAIL&&t!=1)railProps(i,x,z);
+  if(k==RAIL)railTrack3d(i,x,z);
   if((k==1||k==RAIL)&&t==1){imPush('deck',x+.5,DECK,z+.5);if((x+z)%2==0)imPush('pillar',x+.5,BED,z+.5,0,1,DECK-BED)}
   if(k==2){imPush('pole',x+.5,hAt(x+.5,z+.5),z+.5,(kind[i+1]==2||kind[i-1]==2)?Math.PI/2:0)}
   if(zone[i]&&lvl[i]&&!k&&trash[i]>45)imPush('bagpile',x+.7,hAt(x+.7,z+.85),z+.85,hash(i)%6);
@@ -3905,6 +3941,22 @@ const isWater=(x,z)=>{const X=x|0,Z=z|0;return X>=0&&Z>=0&&X<N&&Z<N&&terr[Z*N+X]
 function waterLine(x,z,tx,tz){const l=Math.hypot(tx-x,tz-z);for(let s=0;s<=l;s+=.4){const f=s/(l||1);if(!isWater(x+(tx-x)*f,z+(tz-z)*f))return false}return true}
 function nearRoadTile(i,R){const x=i%N,y=i/N|0;for(let r=1;r<=R;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!=r)continue;
   const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const j=Y*N+X;if(kind[j]==1&&rtype[j]!=5)return j}return-1}
+// which of the player's real models each military building sends out
+const BASE_UNITS={barracks:'mil',cantonment:'mil',tankdepot:'mil',milhq:'mil',armyacad:'mil',trainground:'mil',commandoschool:'mil',borderfort:'mil',
+ firingrange:'mil',checkpost:'mil',artillery:'art',sambase:'sam',flakgun:'sam',missiled:'sam',airbase:'airm',dronebase:'airm',paracamp:'heli',
+ navalb:'navy',subpen:'navy',coastguard:'navy',harbor:'ship',contport:'ship',cruiseterm:'ship',shipyard:'ship',rm_m01v:'mil'};
+const NOT_FIGHTER=/airliner|airlifter|Tanker|Refuelling|Radar/i;
+const unitPools={};
+// big ships for ports; marinas and lakes already have the small boats
+function unitPool(t){if(unitPools[t])return unitPools[t];return unitPools[t]=REALM.filter(m=>m.t==t&&m.def&&!(t=='airm'&&NOT_FIGHTER.test(m.n))&&!((RM_PHONE||GFX=='low')&&m.hv))
+ .sort((a,b)=>hash(a.ic)-hash(b.ic)).slice(0,RM_PHONE?2:5).map(m=>m.k)}
+function nearWater(i,R){const x=i%N,y=i/N|0;for(let r=1;r<=R;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!=r)continue;
+  const X=x+dx,Y=y+dy;if(X<1||Y<1||X>=N-1||Y>=N-1)continue;const j=Y*N+X;if(terr[j]==1&&!kind[j]&&terr[j+1]==1&&terr[j-1]==1&&terr[j+N]==1&&terr[j-N]==1)return j}return-1}
+function atWar(){try{return G.w&&typeof myWars=='function'&&myWars().length>0}catch(e){return false}}
+/* air raid: enemy jets (the player's fighter models) sweep low over the city; the fire they start is the game's own */
+let RAIDS=[];window.__raid=()=>{raidFx();return RAIDS.length};window.__raids=()=>RAIDS.map(r=>[r.k,r.x|0,r.z|0,r.life|0]);
+function raidFx(){const pool=unitPool('airm');if(!pool.length)return;pool.forEach(k=>rmNeed(k,1));const a=R()*6.28,cx=CAM.tx,cz=CAM.tz; // over what the player is looking at
+ const sx=cx-Math.cos(a)*40,sz=cz-Math.sin(a)*40;for(let q=0;q<3;q++)RAIDS.push({k:pool[q%pool.length],x:sx+Math.sin(a)*q*1.2,z:sz-Math.cos(a)*q*1.2,dx:Math.cos(a),dz:Math.sin(a),life:20000,len:1})}
 // find what is placed, keep one moving copy per placed unit
 function scanUnits(){const seen=new Set();let n=0;
  for(let i=0;i<NN&&n<UNIT_MAX;i++){const k=kind[i];if(!k||isPart(i))continue;const d=D[k],m=d&&RMK[d.key];if(!m)continue;
@@ -3916,6 +3968,19 @@ function scanUnits(){const seen=new Set();let n=0;
   if(kind3=='g'){const a=nearRoadTile(i,8);if(a<0)continue;u.a=a;u.b=nextOn(a,-1,1);u.t=R();u.s=.8+R()*.3;if(u.b<0)continue}
   if(kind3=='s'&&!isWater(cx,cz))continue;
   LIVEU.set(i,u)}
+ // army, air force and navy bases send out their own vehicles, jets and ships; twice as many while the country is at war
+ const war=atWar(),per=d=>Math.min(3,d.sz||1)*(war?2:1);
+ if(war)unitPool('airm').forEach(k=>rmNeed(k)); // jets ready before the first raid
+ for(let i=0;i<NN&&n<UNIT_MAX*(war?2:1);i++){const k=kind[i];if(!k||isPart(i))continue;const d=D[k],bt=d&&BASE_UNITS[d.key];if(!bt)continue;
+  const sz=d.sz||1,bx=i%N+1-sz/2,bz=(i/N|0)+1-sz/2;let wx=bx,wz=bz;
+  if(bt=='navy'){const w=nearWater(i,10);if(w<0)continue;wx=w%N+.5;wz=(w/N|0)+.5}
+  for(let q=0;q<per(d)&&n<UNIT_MAX*(war?2:1);q++){const id=i+':'+q,pool=unitPool(bt);if(!pool.length)break;const mk=pool[hash(i*31+q*7)%pool.length],m=RMK[mk];
+   seen.add(id);n++;let u=LIVEU.get(id);if(u&&u.k==mk)continue;const kind3=UNIT_GROUND[bt]?'g':UNIT_AIR[bt]?'a':'s';
+   u={i:i+q*977,k:mk,c:kind3,len:UNIT_GROUND[bt]||UNIT_AIR[bt]||Math.min(UNIT_SEA[bt],Math.max(m.d[0],m.d[2])),cx:wx+(q-1)*.6,cz:wz,ang:hash(i+q)%628/100+q*2.1,
+    fly:bt=='heli'?'heli':'jet',x:wx,z:wz,tx:wx,tz:wz,yaw:R()*6.28,base:1};
+   if(kind3=='g'){const a=nearRoadTile(i,8);if(a<0)break;u.a=a;u.b=nextOn(a,-1,1);u.t=R();u.s=.8+R()*.3;if(u.b<0)break}
+   if(kind3=='s'&&!isWater(u.cx,u.cz)){u.cx=wx;u.cz=wz}
+   LIVEU.set(id,u)}}
  for(const i of[...LIVEU.keys()])if(!seen.has(i))LIVEU.delete(i);
  // boats for open water: only on a map with a real lake or sea
  let w=0;for(let i=0;i<NN;i+=37)if(terr[i]==1)w++;
@@ -3939,6 +4004,10 @@ function drawUnits(dt){if((unitScanT-=dt)<=0){unitScanT=3000;scanUnits()}
  // ground units drive like other traffic
  const live=moveV(ground,dt,1,.7);for(const u of ground){if(!live.includes(u)){const a=nearRoadTile(u.i,8);u.dead=0;if(a>=0){u.a=a;u.b=nextOn(a,-1,1);u.t=0}if(a<0||u.b<0)continue}
   imPushM(u.key,laneXform(u,LANEO[rtype[u.b]]??.12,.008).clone())}
+ for(const r of RAIDS){r.life-=dt;const key=unitProto(r.k,r.len);if(!key)continue; // wait at the edge until the jet model is ready
+  r.x+=r.dx*dt*.008;r.z+=r.dz*dt*.008;
+  DUM.position.set(r.x,Math.max(0,hAt(Math.min(N-1,Math.max(0,r.x)),Math.min(N-1,Math.max(0,r.z))))+2.2,r.z);DUM.scale.set(1,1,1);DUM.lookAt(r.x+r.dx,DUM.position.y,r.z+r.dz);DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}
+ RAIDS=RAIDS.filter(r=>r.life>0);
  for(const b of LIVEB){const key=unitProto(b.k,b.len);if(!key)continue;sail(b,.5,sdt);DUM.position.set(b.x,WY-.012+Math.sin(t+b.x)*.005,b.z);DUM.rotation.set(0,b.yaw,0);DUM.scale.set(1,1,1);DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}}
 /* ---------- minimap ---------- */
 const mm=$('mini'),mg=mm.getContext('2d'),MSZ=256;mm.width=MSZ;mm.height=MSZ;
@@ -4175,7 +4244,7 @@ function showBudget(){const b=budget(),f=v=>fmtM(v);let h=`<h3>Budget</h3><p sty
  h+=`<h4>Tax rate: <b id="tv">${G.tax}%</b></h4><input type="range" id="tax" min="0" max="20" value="${G.tax}" aria-label="Tax rate"><p style="font-size:13px;color:var(--mut)">Above 9% slows growth and lowers approval.</p>`;
  const hs=G.hist.slice(-12),mx=Math.max(1,...hs.map(x=>Math.abs(x.n)));
  h+='<h4>Net result, last 12 months</h4><div class="hist">'+(hs.length?hs.map(x=>`<i title="${x.n}" style="height:${Math.abs(x.n)/mx*100}%;background:${x.n<0?'#e0352b':'var(--res)'}"></i>`).join(''):'<span style="font-size:13px;color:var(--mut)">No months finished yet.</span>')+'</div>';
- h+='<h4>Power</h4>'+row('Supply',ST.sup+' MW')+row('Demand',ST.use+' MW')+meter('Load',ST.sup?ST.use/ST.sup*100:0,ST.use>ST.sup?'#e0352b':'#f2b632');
+ h+='<h4>Power</h4>'+row('Supply',ST.sup+' MW')+row('Demand',ST.use+' MW')+row('Sun / wind now',Math.round((ST.sunF||0)*100)+'% / '+Math.round((ST.windF||0)*100)+'%')+row('Use vs. average',Math.round((ST.demF||1)*100)+'% (evening peak, quiet nights)')+meter('Load',ST.sup?ST.use/ST.sup*100:0,ST.use>ST.sup?'#e0352b':'#f2b632');
  h+='<h4>Traffic</h4>'+meter('Avg. road',ST.traf,ST.traf>50?'#e0352b':'#f2b632')+row('Homes near transit',Math.round(ST.tshare*100)+'%');
  approval();h+=`<h4>Approval ${Math.round(G.appr)}%</h4>`+Object.entries(ST.af).filter(([,v])=>Math.abs(v)>=.5).map(([k,v])=>row(k,`<span class="${v<0?'neg':''}">${v>0?'+':''}${Math.round(v)}</span>`)).join('');
  openPanel('budget',h);$('tax').oninput=e=>{G.tax=+e.target.value;$('tv').textContent=G.tax+'%';stats();hud()};$('tax').onchange=showBudget}
@@ -4318,7 +4387,7 @@ function asNext(){const S=[];const pick=(en,ur,tool,mood='happy')=>S.push([L(en,
  if(ST.roads.length<10)pick('Start with roads. Drag a road from the edge of your land.','Pehle sarak banao. Apni zameen ke kinare se sarak drag karo.','road');
  let zl=0;for(let i=0;i<NN;i++)if(zone[i])zl++;
  if(ST.roads.length>=10&&zl<30)pick('Zone homes, shops and industry beside your roads.','Sarak ke saath ghar, dukaanein aur industry ke zone lagao.','res');
- if(ST.sup<=ST.use||ST.sup==0)pick('You need more power. A wind turbine or solar farm is a clean start.','Bijli kam hai. Wind turbine ya solar farm lagao.','wind','worried');
+ if(ST.sup<=ST.use||ST.sup==0)pick('You need more power. Solar only works by day and wind changes with the weather, so mix in steady plants or batteries.','Bijli kam hai. Solar sirf din mein chalta hai aur hawa mausam par, is liye gas, hydro ya battery bhi lagao.','wind','worried');
  const {gap,n}=asGaps();if(n>20){if(gap.water/n>.3)pick('Many buildings have no water. Place a water pump.','Bohat si buildings mein paani nahi. Water pump lagao.','pump','worried');
   const nm={police:['police station','thana','police'],fire:['fire station','fire station','fire'],health:['clinic','clinic','clinic'],edu:['school','school','school'],park:['park','park','park'],waste:['landfill','kachra ghar (landfill)','landfill']};
   for(const k in nm)if(gap[k]/n>.35)pick(`${Math.round(gap[k]/n*100)}% of homes have no ${nm[k][0]} nearby. Build a ${nm[k][0]}.`,`${Math.round(gap[k]/n*100)}% gharon ke paas ${nm[k][1]} nahi. Ek ${nm[k][1]} banao.`,nm[k][2])}
