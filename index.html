@@ -4741,6 +4741,6 @@ requestAnimationFrame(frame);
    if(GFX=='low'||warm>12)return}
   requestAnimationFrame(tick)};requestAnimationFrame(tick)})();
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});let done=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=1;location.reload()}})})</script>
 </body>
 </html>
