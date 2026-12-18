@@ -877,7 +877,7 @@ RTYPES.forEach((r,n)=>{TOOLS[r.k]={type:'road',id:1,rt:n,name:r.name,cost:r.cost
 const CATS=[{n:'Inspect',t:['inspect']},
  {n:'Bulldoze',t:['doze','dozezone','dozetree','dozeroad']},
  {n:'Terrain',t:['buyland','raise','lower','flatten','dig','plant','sand','grass']},
- {n:'Roads',t:['road','avenue','highway','oneway','dirt','pedway','cobble','asian','boulevard','country','busway','tramst','motorway','parkway','cyclest','mountain','concst','galli','tollplaza','roadmaint','trafficc','restarea','truckstop','flyover','roundabout','interchange','footbridge','underpass','busbay','weighbridge','parkinglot','multistorey']},
+ {n:'Roads',t:['road','roadtun','avenue','highway','oneway','dirt','pedway','cobble','asian','boulevard','country','busway','tramst','motorway','parkway','cyclest','mountain','concst','galli','tollplaza','roadmaint','trafficc','restarea','truckstop','flyover','roundabout','interchange','footbridge','underpass','busbay','weighbridge','parkinglot','multistorey']},
  {n:'Transport',t:['line','bus','busstop','tramstop','busdepot','busterm','tramdepot','taxidepot','truckdepot','parking','petrol','ferry','heliport','cargo','harbor','airport','bikeshare','parkride','watertaxi','cablecar','regairport','cruiseterm','contport','cargoair','dronehub','hyperloop','rickshaw','brtstation','lorryadda','seaplane','helitaxi','lighthouse']},
  {n:'Rail',t:['rail','hsr','freight','elevrail','monorail','subway','subdoze','station','centralst','hsrst','freightyard','oilterm','raildepot','metro','metrodepot','railhalt','funicular','grainrail','coalrail','locoworks','intermodal','maglevst']},
  {n:'Underground',t:['ugpower','ugwater','ugsewer','uggas','ugfibre','utiltunnel','ugdoze','subway','subdoze','metro','ugsubst','ugreservoir','ugwaste','ugparking','ugmall','ugbunker']},
@@ -1356,6 +1356,7 @@ const RAILT=[
 RAILT.forEach((r,n)=>{TOOLS[r.k]={type:'rail',id:RAIL,rt:n,name:r.name,cost:r.cost,lv:r.lv,desc:r.desc,sz:1}});
 TOOLS.busstop={type:'stop',st:1,name:'Street bus stop',cost:250,lv:5,desc:'A shelter on the pavement of a street. Buses stop here and nearby homes use transit.'};
 TOOLS.tramstop={type:'stop',st:2,name:'Tram stop',cost:600,lv:8,desc:'A platform on a tram street. Trams stop here.'};
+TOOLS.roadtun={type:'road',id:1,rt:0,tun:1,sz:1,name:'Underwater road tunnel',cost:400,lv:15,desc:'A road tube laid on the bed of a river, lake or sea. Ships pass over it; cars drive under the water. Drag across water.'};
 TOOLS.subway={type:'sub',name:'Subway tunnel',cost:120,lv:14,desc:'Underground metro tunnel. Runs under anything. Link metro stations with it. Tunnels show in blue while a rail tool is picked.'};
 TOOLS.subdoze={type:'subdoze',name:'Remove subway tunnel',cost:0,lv:14,desc:'Fill in subway tunnels.'};
 const ELEV=[0,0,0,.42,.62];
@@ -1708,12 +1709,13 @@ function worldDay(){const w=WS();const me=w.me;
  for(let i=0;i<WN;i++){const c=w.c[i];if(own(i)!=i&&!mine(i))continue;let g=.022+c.tech*.002-(c.sanc?.01:0);
   if(i==me||mine(i)){const n=w.n;g+=techE('gdp')+w.c.reduce((s,x)=>s+x.tr,0)*.0015+(n.stab-50)/2500-(myWars().length?.025:0)-(n.mob||0)*.012-Math.max(0,n.tax-.25)*.15;c.pop*=1+(.01+techE('popg'))/365}
   else{if(w.wars.some(x=>x.a==i||x.b==i))g-=.03;c.pop*=1+.01/365}
-  c.gdp*=1+g/365;if(c.cd>0)c.cd--}
- for(const c of w.c)if(c.rel<100&&c.rel>-100)c.rel+=((c.tr*6+(c.al?20:0)+(c.pact?8:0)-(c.sanc?25:0))-c.rel)*.004;
+  c.gdp*=1+g/365;if(c.cd>0)c.cd-=c.emb?2:1;if(c.cd<0)c.cd=0}
+ for(const c of w.c)if(c.rel<100&&c.rel>-100)c.rel+=((c.tr*6+(c.al?20:0)+(c.pact?8:0)+(c.emb?12:0)+(c.npt?6:0)-(c.sanc?25:0))-c.rel)*.004;
  if(me>=0){const n=w.n,t=natTot(),gd=t.gdp*1e9/365,f={};
   f.rev=gd*n.tax;f.gov=gd*.06;f.mil=0;for(const u of UNITS)f.mil+=(n.army[u.k]||0)*u.u*1e6*t.cf;f.mil*=1+(n.mob||0)*.35;f.res=gd*n.res.sp;
-  f.trade=0;for(let i=0;i<WN;i++){const c=w.c[i];if(c.tr&&!mine(i))f.trade+=Math.sqrt(t.gdp*c.gdp)*1e9*c.tr*2e-6*(1+cnt('foreignmin')*.25)}
+  f.trade=0;for(let i=0;i<WN;i++){const c=w.c[i];if(c.tr&&!mine(i))f.trade+=Math.sqrt(t.gdp*c.gdp)*1e9*c.tr*2e-6*(1+cnt('foreignmin')*.25)*(c.emb?1.1:1)}
   f.trib=0;for(let i=0;i<WN;i++)if(w.c[i].vas==me&&!mine(i))f.trib+=w.c[i].gdp*1e9*.1/365;
+  revoltDay(n,t);
   f.war=myWars().length*gd*.004;f.net=f.rev+f.trade+f.trib-f.gov-f.mil-f.res-f.war;n.fin=f;G.money+=Math.round(f.net);
   // research
   const r=n.res,pts=1+w.c[me].tech+cnt('uni')*3+cnt('lab')*4+cnt('techinst')*10+cnt('techpark')*8+cnt('datactr')*5+cnt('medctr')*3+f.res/2e8;r.ppd=pts*(1+techE('res'));
@@ -1761,6 +1763,8 @@ function declare(a,b){const w=G.w,me=w.me;const wr={a,b,front:0,days:0,aa:[],ba:
 function wAct(act,i){const w=WS(),me=w.me,c=w.c[i],t=natTot(),nm=dispName(WG[i].n);const pay=v=>{if(G.money<v){news(`Not enough funds: that costs ${fmtM(v)}.`,'bad');sfx('err');return false}G.money-=v;return true};
  switch(act){
   case'dip':{const v=5e8*t.cf;if(c.cd>0)return news(`Your diplomats need ${c.cd} more days in ${nm}.`);if(!pay(v))return;c.rel=Math.min(100,c.rel+8*(1+cnt('foreignmin')*.5));c.cd=7;news(`Diplomats visited ${nm}. Relations improved.`,'good');break}
+  case'emb':{if(c.emb){c.emb=0;c.rel-=10;news(`You closed your embassy in ${nm}.`);wlog(`Embassy in ${nm} closed.`);break}const v=2e9*t.cf;if(c.rel<-20)return news(`${nm} will not host your embassy (relations below -20).`,'bad');if(!pay(v))return;c.emb=1;c.rel=Math.min(100,c.rel+10);news(`Embassy opened in ${nm}. Relations grow, trade pays 10% more and diplomats travel faster.`,'good');wlog(`You opened an embassy in ${nm}.`,'good');addXP(25);break}
+  case'npt':{if(c.npt){c.npt=0;c.rel-=30;for(const x of w.c)x.rel-=5;news(`You walked out of the nuclear treaty with ${nm}. The world is alarmed.`,'bad');wlog(`Nuclear treaty with ${nm} ended.`,'bad');break}if(c.rel<30)return news(`${nm} needs relations of 30 to sign a nuclear treaty.`,'bad');c.npt=1;c.rel=Math.min(100,c.rel+12);news(`Nuclear treaty signed with ${nm}: neither side will use nuclear weapons against the other.`,'good');wlog(`Nuclear arms treaty with ${nm}.`,'good');addXP(30);break}
   case'aid':{const v=c.gdp*1e9*.01;if(!pay(v))return;c.rel=Math.min(100,c.rel+15);news(`You sent ${fmtM(v)} in aid to ${nm}.`,'good');wlog(`You sent aid to ${nm}.`,'good');break}
   case'trade+':{const need=[0,30,60][c.tr];if(c.tr>=3)return;if(c.rel<need)return news(`${nm} wants relations of at least ${need} for a bigger trade deal.`,'bad');if(c.sanc)return news('Lift your sanctions first.','bad');c.tr++;news(`Trade deal with ${nm} is now level ${c.tr}.`,'good');wlog(`Trade deal with ${nm}: level ${c.tr}.`,'good');addXP(20);break}
   case'trade-':if(c.tr>0){c.tr--;c.rel-=5}break;
@@ -1861,13 +1865,13 @@ function countryHtml(){const w=G.w,me=w.me,i=wSel>=0?wSel:me,c=w.c[i],o=own(i),n
  if(mine(i)){h+=rowW('Military strength (yours)',fmt(Math.round(myPower())));h+='<p style="color:var(--mut)">Tap another country on the map to trade, make friends or declare war.</p>';return h}
  const pw=powerOf(o),seen=techOn('sats')||c.spy>G.t?fmt(Math.round(pw)):('about '+fmt(Math.round(pw/50)*50||Math.round(pw)));
  h+=rowW('Military power',seen+(o!=i?' (owner)':''))+rowW('Your power',fmt(Math.round(myPower())))+rowW('Relations',`${Math.round(c.rel)} · ${relTxt(c.rel)}`);
- const st=[];if(c.al)st.push('Ally');if(c.pact)st.push('Non-aggression pact');if(c.tr)st.push('Trade level '+c.tr);if(c.sanc)st.push('Under your sanctions');if(c.vas==me)st.push('Pays you tribute');if(c.truce>G.t)st.push('Peace treaty');
+ const st=[];if(c.al)st.push('Ally');if(c.emb)st.push('Your embassy');if(c.npt)st.push('Nuclear treaty');if(c.pact)st.push('Non-aggression pact');if(c.tr)st.push('Trade level '+c.tr);if(c.sanc)st.push('Under your sanctions');if(c.vas==me)st.push('Pays you tribute');if(c.truce>G.t)st.push('Peace treaty');
  const wr=w.wars.find(x=>(x.a==me&&x.b==o)||(x.b==me&&x.a==o));if(wr)st.push('AT WAR');if(st.length)h+=rowW('Status',st.join(' · '));
  const t=natTot(),tinc=c.tr<3?Math.sqrt(t.gdp*c.gdp)*1e9*(c.tr+1)*2e-6*(1+cnt('foreignmin')*.25):0;
  const A=(a,label,sub,dis)=>`<button class="btn" data-a="${a}" data-i="${o}"${dis?' disabled':''}><b>${label}</b><small>${sub}</small></button>`;
  if(o!=i)h+=`<p style="color:var(--mut)">Actions go to the owner, ${esc(dispName(WG[o].n))}.</p>`;
  h+='<h4>Diplomacy</h4><div class="acts">'+A('dip','Send diplomats',fmtM(5e8*t.cf)+' · +relations',c.cd>0)+A('aid','Send aid',fmtM(w.c[o].gdp*1e9*.01)+' · +15')+A('trade+',c.tr>=3?'Trade maxed':'Trade deal level '+(c.tr+1),c.tr>=3?'Level 3':'+'+fmtM(tinc)+' a day',c.tr>=3)+A('trade-','Cut trade','Lower the deal',!c.tr)+
-  A('pact',c.pact?'End pact':'Non-aggression pact','Needs 20 relations')+A('ally',c.al?'End alliance':'Form alliance','Needs 70 relations')+A('sanc',c.sanc?'Lift sanctions':'Sanctions','Hurts their economy')+A('union','Invite to join you','Needs 90 relations, much smaller')+'</div>';
+  A('emb',c.emb?'Close embassy':'Open embassy',c.emb?'Relations fall':fmtM(2e9*t.cf)+' · +relations, +10% trade')+A('npt',c.npt?'Leave nuclear treaty':'Nuclear arms treaty','Needs 30 relations')+A('pact',c.pact?'End pact':'Non-aggression pact','Needs 20 relations')+A('ally',c.al?'End alliance':'Form alliance','Needs 70 relations')+A('sanc',c.sanc?'Lift sanctions':'Sanctions','Hurts their economy')+A('union','Invite to join you','Needs 90 relations, much smaller')+'</div>';
  h+='<h4>Pressure and war</h4><div class="acts">'+A('tribute','Demand tribute','Needs 3× their power')+(techOn('cyber')?A('cyber','Cyber attack',fmtM(2e9*t.cf)):'')+(wr?A('peace','Offer peace','End the war'):A('war','Declare war','Win to annex or take tribute',c.al))+'</div>';
  h+=intelHtml(o);
  return h}
@@ -1880,7 +1884,7 @@ function nationHtml(){const w=G.w,n=w.n,t=natTot(),f=n.fin||{};const terr=[];for
  h+='<p style="font-size:13px;color:var(--mut)">Press <b>Go</b> to play any city or village in 3D. A new one is built to its size in the style of its region; your treasury, level and army come with you.</p>';
  h+=`<div class="unit"><span><b>${esc(n.homeName||G.name)}</b><small>Your first city · ${fmt(hp)} people in 3D</small></span><span></span><span></span>${here=='home'?'<b style="font-size:12px">You are here</b>':'<button class="btn" data-go="home">Go</button>'}</div>`;
  const ty=p=>p<10?'Village':p<100?'Town':p<1000?'City':'Metropolis';
- n.settl.forEach((s,k)=>{const v=Math.max(2e8,s.pop*1e3*2000*t.cf);const isHere=s.cid&&s.cid==here,p3=isHere?ST.pop:s.pop3d;h+=`<div class="unit"><span><b>${esc(s.n)}</b><small>${ty(s.pop)} · ${fmt(Math.round(s.pop*1000))} people · level ${s.dev}${s.cty!=w.me?' · '+esc(dispName(WG[s.cty].n)):''}${p3!=null?' · '+fmt(p3)+' in 3D':''}</small></span><span></span>${isHere?'<b style="font-size:12px">You are here</b>':`<button class="btn" data-go="${k}" title="Play this place in 3D">Go</button>`}<button class="btn" data-s="dev" data-k="${k}" title="Invest ${fmtM(v)}">Develop<br><small>${fmtM(v)}</small></button></div>`});
+ n.settl.forEach((s,k)=>{const v=Math.max(2e8,s.pop*1e3*2000*t.cf);const isHere=s.cid&&s.cid==here,p3=isHere?ST.pop:s.pop3d;h+=`<div class="unit"><span><b>${esc(s.n)}</b><small>${ty(s.pop)} · ${fmt(Math.round(s.pop*1000))} people · level ${s.dev}${s.cty!=w.me?' · '+esc(dispName(WG[s.cty].n)):''}${s.rev?' · <b class="neg">IN REVOLT</b>':''}${p3!=null?' · '+fmt(p3)+' in 3D':''}</small></span><span></span>${isHere?'<b style="font-size:12px">You are here</b>':`<button class="btn" data-go="${k}" title="Play this place in 3D">Go</button>`}<button class="btn" data-s="dev" data-k="${k}" title="Invest ${fmtM(v)}">Develop<br><small>${fmtM(v)}</small></button></div>`});
  return h}
 function militaryHtml(){const w=G.w,n=w.n,t=natTot();
  let h=`<h3>Armed forces</h3>`+rowW('Military power',fmt(Math.round(myPower())))+rowW('Units',unitsN()+' / '+unitCap())+rowW('Mobilisation',MOB[n.mob||0][0])+'<p style="color:var(--mut);font-size:13px">Army bases, a military HQ, air and naval bases in your city make every unit stronger. Command gives orders to them.</p>';
@@ -1900,6 +1904,16 @@ function warsHtml(){const w=G.w,me=w.me;let h='<h3>Wars</h3>';
   h+=`<div class="chart"><h4>War with ${esc(dispName(WG[en].n))}</h4><div class="front"><i style="width:${pct}%"></i></div><div><span>Them</span><span>Day ${wr.days} · front ${myF>0?'+':''}${Math.round(myF)}</span><span>You</span></div>`+rowW('Your power',fmt(Math.round(myPower())))+rowW('Their power',fmt(Math.round(powerOf(en))))+warCardExtra(wr,en)+`<div class="acts"><button class="btn" data-a="peace" data-i="${en}"><b>Offer peace</b><small>White peace</small></button><button class="btn" data-wt="military"><b>Reinforce</b><small>Buy units</small></button></div></div>`}
  const ow=w.wars.filter(x=>x.a!=me&&x.b!=me);if(ow.length){h+='<h4>Other wars</h4>';for(const wr of ow)h+=rowW(esc(dispName(WG[wr.a].n))+' vs '+esc(dispName(WG[wr.b].n)),'day '+wr.days)}
  h+='<h4>World news</h4>'+(w.log.length?w.log.slice(0,40).map(l=>`<div class="log ${l.ty}">${esc(dateStr(l.d))} · ${esc(l.t)}</div>`).join(''):'<p style="color:var(--mut)">Nothing yet.</p>');return h}
+
+/* ---------- revolts: when national stability is low a province can rise up. Your army (infantry) crushes it in a few
+   weeks at a cost in stability; without troops it breaks away after 45 days. Martial law speeds things up. ---------- */
+function revoltDay(n,t){const st=n.settl;if(!st||st.length<2)return;
+ if(n.stab<35&&!st.some(s=>s.rev)&&R()<.012*(1+(35-n.stab)/20)){const c=st.filter(s=>!s.cap);if(c.length){const s=c[R()*c.length|0];s.rev=G.t;news(`REVOLT in ${s.n}! Rebels have taken the streets. Keep stability up, send the army or the province may break away.`,'bad');wlog(`Revolt in ${s.n}.`,'bad');sfx('alarm')}}
+ for(const s of st){if(!s.rev)continue;const days=G.t-s.rev,inf=(n.army.inf||0)+(n.army.spec||0)*2,ml=typeof CMD=='function'&&CMD().on.martial>G.t;
+  n.stab=Math.max(0,n.stab-.15);
+  if(inf>=3&&days>(ml?5:12)){s.rev=0;n.stab=Math.max(0,n.stab-4);news(`The army put down the revolt in ${s.n}. Order is back, but people are bitter.`);wlog(`Revolt in ${s.n} crushed.`);continue}
+  if(n.stab>55){s.rev=0;news(`The revolt in ${s.n} has ended peacefully.`,'good');continue}
+  if(days>45){st.splice(st.indexOf(s),1);n.stab=Math.max(0,n.stab-8);news(`${s.n} has broken away from your country!`,'bad');wlog(`${s.n} declared independence.`,'bad');break}}}
 /* ---------- your own fleet (taxis, buses, trucks...) and the command office ---------- */
 const FLEET=[
  {k:'taxi',n:'Taxi',c:28000,inc:1500,up:350,need:'taxidepot',per:25,d:'Yellow cabs. You see them on the streets.'},
@@ -2144,7 +2158,7 @@ const OPS=[
 function brPow(list){const a=G.w.n.army;let p=0;for(const k of list){const u=UNITS.find(x=>x.k==k);if(u)p+=(a[k]||0)*unitPow(k)*(1+brBonus(u.br))}return p*mobM()}
 function runOp(k,en){const w=G.w,me=w.me,n=w.n,op=OPS.find(x=>x.k==k),wr=myWars().find(x=>x.a==en||x.b==en);if(!op||!wr)return;wr.ops??={};wr.cd??={};wr.mor??=60;wr.cas??=[0,0];
  const t=natTot(),nm=dispName(WG[en].n),s=wr.a==me?1:-1;if(wr.cd[k]>G.t)return news(`Ready in ${Math.ceil(wr.cd[k]-G.t)} days.`);
- if(op.tech&&!techOn(op.tech))return news('Research it first.','bad');const cost=op.c*t.cf;if(G.money<cost)return news(`Not enough funds: that costs ${fmtM(cost)}.`,'bad');
+ if(op.tech&&!techOn(op.tech))return news('Research it first.','bad');if(op.nuke&&w.c[en].npt){w.c[en].npt=0;for(const x of w.c)x.rel-=15;news(`You broke the nuclear treaty with ${nm}. Every country condemns you.`,'bad')}const cost=op.c*t.cf;if(G.money<cost)return news(`Not enough funds: that costs ${fmtM(cost)}.`,'bad');
  if(op.u&&brPow(op.u)<=0)return news(`You have no units for this. Build: ${op.u.map(x=>UNITS.find(u=>u.k==x).n.toLowerCase()).join(', ')}.`,'bad');
  G.money-=cost;wr.cd[k]=G.t+op.cd;const g=genById(wr.gen),gb=g?1+genScore(g)*.6:1;let msg='';
  if(op.gain){const mp=op.u?brPow(op.u):myPower()*.3,ep=powerOf(en)*(wr.enW>G.t?.85:1)*.35,r=mp/(mp+ep+1),gain=op.gain*clamp(r*2,.15,2.2)*gb*(k=='cyber'?(1+cnt('cyberc')*.5):1);
@@ -3561,6 +3575,23 @@ function showCredits(){const rows=RM_CREDITS.map(([t,a,l,s])=>`<div class="slot"
 /* ---------- models for things that stand in open water ----------
    Each sits with y=0 just under the water line (the water surface is a little above), so legs and floats show. */
 function makeWaterProtos(){
+ P('tunTube',b=>{b.fl('concreteD',.62,.05,1,0,0,0);for(const x of[-.3,.3])b.fl('concreteD',.04,.2,1,x,0,0);b.fl('concreteD',.62,.03,1,0,.2,0)});
+ P('tunPortal',b=>{for(const x of[-.34,.34])b.fl('concrete',.08,.3,.12,x,0,0);b.fl('concrete',.76,.08,.12,0,.26,0);b.fl('black',.6,.24,.02,0,0,.05);b.fl('yellow',.6,.02,.13,0,.25,0);
+  for(const x of[-.2,0,.2])b.sph('lampG',.012,x,.22,.07,1,1,1,6,4)});
+ // flyover: the lower road crosses along z; the upper road climbs on ramps from both ends of the lot and crosses over it
+ P('flyover',b=>{b.fl('asphalt',1.96,.008,1.96);b.fl('white',.012,.01,1.9,-.08,0,0);b.fl('white',.012,.01,1.9,.08,0,0);
+  const H=.3,W=.36,ramp=(sx)=>{const L=.7,a=Math.atan2(H,L),len=Math.hypot(L,H);b.rbox('asphalt',len,.04,W,sx*(.3+L/2),H/2,0,0,0,-sx*a);
+   for(const zz of[-W/2,W/2])b.rbox('concrete',len,.06,.02,sx*(.3+L/2),H/2+.04,zz,0,0,-sx*a);b.fl('concrete',.05,H*.55,W*.8,sx*.62,0,0)};
+  ramp(1);ramp(-1);b.fl('asphalt',.62,.04,W,0,H-.02,0);for(const zz of[-W/2,W/2])b.fl('concrete',.62,.06,.02,0,H+.02,zz);
+  for(const x of[-.26,.26])b.fl('concrete',.07,H-.02,W*.7,x,0,0);b.fl('white',.6,.005,.01,0,H+.021,0);
+  for(const x of[-.2,.2])b.cyl('metal',.008,.008,.22,x,H+.02,W/2,6)});
+ // underpass: the road drops into a cutting with walls and passes under a short deck carrying the cross street
+ P('underpass',b=>{b.fl('asphalt',.96,.008,.96);
+  // the cutting: darker road going down between retaining walls, then the short tunnel under the cross street
+  for(const s of[-1,1]){for(let k=0;k<4;k++){const g=['asphalt','concreteD','black','black'][k];b.fl(g,.34,.009,.08,0,0,s*(.46-k*.08))}
+   for(const x of[-.2,.2]){b.fl('concrete',.03,.09,.34,x,0,s*.31);b.fl('metal',.03,.02,.34,x,.09,s*.31)}}
+  b.fl('black',.34,.01,.14,0,0,0);b.fl('concrete',.96,.06,.3,0,0,0);for(const zz of[-.15,.15])b.fl('concrete',.96,.05,.02,0,.06,zz);
+  b.fl('yellow',.36,.03,.012,0,.03,-.151);b.fl('yellow',.36,.03,.012,0,.03,.151)});
  P('barrage',b=>{b.fl('concrete',1.9,.08,.5,0,.06,0);for(let k=0;k<7;k++){const x=-.9+k*.3;b.fl('concrete',.07,.36,.56,x,-.1,0);b.fl('concrete',.07,.12,.1,x,.26,0)}
   for(let k=0;k<6;k++){const x=-.75+k*.3;b.fl('metal',.22,.2,.03,x,-.06,-.12);b.fl('yellow',.22,.015,.04,x,.14,-.12);b.fl('white',.22,.03,.3,x,-.07,.2)}
   b.fl('concrete',1.9,.02,.05,0,.14,.24);b.fl('concrete',1.9,.02,.05,0,.14,-.24);for(let k=0;k<4;k++)b.cyl('metal',.01,.01,.22,-.9+k*.6,.14,.24,6)});
@@ -3651,8 +3682,9 @@ const CH=new Float32Array(N1*N1);
 function calcCH(){for(let cz=0;cz<=N;cz++)for(let cx=0;cx<=N;cx++){let w=0,s=0,n=0;for(let dz=-1;dz<=0;dz++)for(let dx=-1;dx<=0;dx++){const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=N||z>=N)continue;const i=z*N+x;if(terr[i]==1)w=1;else{s+=el[i];n++}}CH[cz*N1+cx]=w?BED:n?s/n*EH:0}}
 const chAt=(cx,cz)=>CH[clamp(cz,0,N)*N1+clamp(cx,0,N)];
 function hAt(x,z){x=clamp(x,0,N);z=clamp(z,0,N);const ix=Math.min(N-1,x|0),iz=Math.min(N-1,z|0),fx=x-ix,fz=z-iz,a=CH[iz*N1+ix],b=CH[iz*N1+ix+1],c=CH[(iz+1)*N1+ix],d=CH[(iz+1)*N1+ix+1];return(a*(1-fx)+b*fx)*(1-fz)+(c*(1-fx)+d*fx)*fz}
-const onDeck=i=>terr[i]==1&&(kind[i]==1||kind[i]==RAIL);
-function gy(x,z){const tx=clamp(x|0,0,N-1),tz=clamp(z|0,0,N-1),i=tz*N+tx;if(onDeck(i))return DECK;const h=hAt(x,z);return h<BED*.5&&terr[i]==1?WY:h}
+const isTun=i=>!!(G.tun&&G.tun[i]&&kind[i]==1&&terr[i]==1),TUNY=WY-.2;
+const onDeck=i=>terr[i]==1&&(kind[i]==1||kind[i]==RAIL)&&!isTun(i);
+function gy(x,z){const tx=clamp(x|0,0,N-1),tz=clamp(z|0,0,N-1),i=tz*N+tx;if(onDeck(i))return DECK;if(isTun(i))return TUNY;const h=hAt(x,z);return h<BED*.5&&terr[i]==1?WY:h}
 function roadCorner(cx,cz){const h=chAt(cx,cz);return h<=BED+.001?DECK:h}
 const detailC=mkC(4,4);{const x=detailC.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,4,4)}
 /* terrain: texture splatting. vertex colour = tint, attribute splat = (sand, rock, dirt, paved); grass is what is left */
@@ -3821,7 +3853,7 @@ let roadMesh=null,railMesh=null,wires=null;
 function nmask(i,k){const x=i%N,y=i/N|0;let m=0;NB.forEach(([dx,dy],n)=>{const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N){if(k==1&&onEdge(i))m|=1<<n;return}if(kind[ny*N+nx]==k||(k==RAIL&&isX(ny*N+nx)))m|=1<<n});return m}
 function tileQuads(list,k,big){const p=[],u=[],u1=[],ix=[],A=big?1024:512,C=big?RCELL:128,PD=big?RPAD:4,IN=big?RIN:120;
  for(const i of list){const x=i%N,z=i/N|0,m=nmask(i,k),U0=(m%4)*C+PD,V0=(m>>2)*C+PD,dk=terr[i]==1,o=p.length/3;
-  const cs=[[x,z],[x+1,z],[x+1,z+1],[x,z+1]];for(const[cx,cz]of cs){p.push(cx,(dk?DECK:roadCorner(cx,cz))+.012,cz);u1.push(cx*4,cz*4)}
+  const cs=[[x,z],[x+1,z],[x+1,z+1],[x,z+1]];for(const[cx,cz]of cs){p.push(cx,(dk?(isTun(i)?TUNY:DECK):roadCorner(cx,cz))+.012,cz);u1.push(cx*4,cz*4)}
   const a=U0/A,b=(U0+IN)/A,c=1-V0/A,d=1-(V0+IN)/A;u.push(a,c,b,c,b,d,a,d);ix.push(o,o+2,o+1,o,o+3,o+2)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('uv1',new THREE.Float32BufferAttribute(u1,2));g.setIndex(ix);g.computeVertexNormals();
  if(big){const nm=g.attributes.normal;for(let j=0;j<nm.count;j++)if(nm.getY(j)<0)nm.setXYZ(j,0,1,0)}return g}
@@ -3868,7 +3900,8 @@ function buildStatic(){imBegin();EMIT=[];HUBS=[];TOP.fill(0);const mx=new THREE.
   if(k==1&&t!=1)roadProps(i,x,z);
   if(k==RAIL&&t!=1)railProps(i,x,z);
   if(k==RAIL||(k==1&&isX(i)))railTrack3d(i,x,z);
-  if((k==1||k==RAIL)&&t==1){imPush('deck',x+.5,DECK,z+.5);bridgeParts(i,x,z,k)}
+  if((k==1||k==RAIL)&&t==1&&!isTun(i)){imPush('deck',x+.5,DECK,z+.5);bridgeParts(i,x,z,k)}
+  if(isTun(i)){imPush('tunTube',x+.5,TUNY-.04,z+.5,(nmask(i,1)&3)&&!(nmask(i,1)&12)?Math.PI/2:0);for(const[dx,dy]of NB){const j=(z+dy)*N+x+dx;if(j>=0&&j<NN&&terr[j]!=1&&kind[j]==1)imPush('tunPortal',x+.5+dx*.5,Math.max(0,hAt(x+.5+dx*.5,z+.5+dy*.5)),z+.5+dy*.5,dx?(dx>0?Math.PI/2:-Math.PI/2):(dy>0?0:Math.PI))}}
   if(k==2){imPush('pole',x+.5,hAt(x+.5,z+.5),z+.5,(kind[i+1]==2||kind[i-1]==2)?Math.PI/2:0)}
   if(zone[i]&&lvl[i]&&!k&&trash[i]>45)imPush('bagpile',x+.7,hAt(x+.7,z+.85),z+.85,hash(i)%6);
   const key=protoKey(i);if(!key)continue;const p=PROTO[key];if(!p)continue;
@@ -4022,9 +4055,11 @@ function updPeds(dt){const nr=ST.roads.length,tgt=nr>1?Math.max(0,Math.min(400,S
  while(peds.length<tgt&&tries++<20){const a=ST.roads[R()*nr|0];if(rtype[a]==2||rtype[a]==12)continue;const b=nextP(a,-1);if(b<0)continue;const s=R()<.5?-1:1;peds.push({a,b,t:R(),s:.7+R()*.6,c:R()*1e3|0,o:s*(rtype[a]==5?.05+R()*.35:SIDEO[rtype[a]||0]+(R()-.5)*.04)})}
  if(peds.length>tgt)peds.length=tgt;const sp=speed?dt/1000*[0,.1,.15,.22][speed]:0;
  for(const w of peds){if(kind[w.a]!=1||kind[w.b]!=1){w.dead=1;continue}w.t+=sp*w.s;while(w.t>=1){w.t-=1;const n=nextP(w.b,w.a);if(n<0){w.dead=1;break}w.a=w.b;w.b=n;if(rtype[n]!=5&&Math.abs(w.o)<.25)w.o=Math.sign(w.o||1)*SIDEO[rtype[n]||0]}}peds=peds.filter(w=>!w.dead)}const CARC=['#e8513c','#f2f2f2','#2f8fd8','#f2b632','#333a44','#3fae55','#c0c6cc'];
-function nextOn(i,prev,k){const x=i%N,y=i/N|0,opts=[];for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(kind[j]==k&&!(k==1&&rtype[j]==5)&&j!==prev&&Math.abs(el[j]-el[i])<=1)opts.push(j)}if(!opts.length)return prev>=0&&kind[prev]==k?prev:-1;return opts[R()*opts.length|0]}
+// cars drive through flyovers, underpasses, roundabouts and other road works
+const xrT=j=>{const d=D[kind[j]];return!!(d&&d.xroad)};
+function nextOn(i,prev,k){const x=i%N,y=i/N|0,opts=[];for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if((kind[j]==k||(k==1&&xrT(j)))&&!(k==1&&rtype[j]==5)&&j!==prev&&Math.abs(el[j]-el[i])<=1)opts.push(j)}if(!opts.length)return prev>=0&&(kind[prev]==k||(k==1&&xrT(prev)))?prev:-1;return opts[R()*opts.length|0]}
 function moveV(list,dt,k,mul){const sp=speed?dt/1000*[0,.9,1.4,2][speed]*mul:0;
- for(const c of list){if(kind[c.a]!=k||kind[c.b]!=k){c.dead=1;continue}if(c.wait>0){c.wait-=speed?dt:0;continue}const slow=k==1?(c.bus&&rtype[c.b]==10?1.25:1-clamp(traf[c.b]-40,0,60)/90):1;c.t+=sp*c.s*slow;while(c.t>=1){c.t-=1;const n=nextOn(c.b,c.a,k);if(n<0){c.dead=1;break}if(k==1&&XCLOSED.has(n)){c.t=.97;c.wait=400;break} // barrier down: wait at the crossing
+ for(const c of list){const ok=j=>kind[j]==k||(k==1&&xrT(j));if(!ok(c.a)||!ok(c.b)){c.dead=1;continue}if(c.wait>0){c.wait-=speed?dt:0;continue}const slow=k==1?(c.bus&&rtype[c.b]==10?1.25:1-clamp(traf[c.b]-40,0,60)/90):1;c.t+=sp*c.s*slow;while(c.t>=1){c.t-=1;const n=nextOn(c.b,c.a,k);if(n<0){c.dead=1;break}if(k==1&&XCLOSED.has(n)){c.t=.97;c.wait=400;break} // barrier down: wait at the crossing
    if(c.train){(c.h||(c.h=[])).push(c.a);if(c.h.length>5)c.h.shift()}c.a=c.b;c.b=n;if(c.bus&&stopA[n]==1)c.wait=1100}}
  return list.filter(c=>!c.dead)}
 function updVehicles(dt){const nr=ST.roads.length,tgt=nr>1?Math.min(200,(ST.pop/14+(ST.jc+ST.ji)/26)|0):0;
@@ -4103,7 +4138,7 @@ function scanUnits(){const seen=new Set();let n=0;
    if(bt=='guard'){LIVEU.set(id,{i:i+q*977,k:'guardF',c:'w',cx:bx,cz:bz,r:d.key=='secfirm'?1.6:.55,ang:q*3.14,x:bx,z:bz,base:1});continue}
    const kind3=UNIT_GROUND[bt]?'g':UNIT_AIR[bt]?'a':'s';
    u={i:i+q*977,k:mk,c:kind3,len:UNIT_GROUND[bt]||UNIT_AIR[bt]||Math.min(UNIT_SEA[bt],Math.max(m.d[0],m.d[2])),cx:wx+(q-1)*.6,cz:wz,ang:hash(i+q)%628/100+q*2.1,
-    fly:bt=='heli'?'heli':'jet',x:wx,z:wz,tx:wx,tz:wz,yaw:R()*6.28,base:1};
+    fly:bt=='heli'?'heli':'jet',x:wx,z:wz,tx:wx,tz:wz,yaw:R()*6.28,base:1,cargo:bt=='ship'};
    if(kind3=='g'){const a=nearRoadTile(i,8);if(a<0)break;u.a=a;u.b=nextOn(a,-1,1);u.t=R();u.s=.8+R()*.3;if(u.b<0)break}
    if(kind3=='s'&&!isWater(u.cx,u.cz)){u.cx=wx;u.cz=wz}
    LIVEU.set(id,u)}}
@@ -4119,7 +4154,14 @@ function scanUnits(){const seen=new Set();let n=0;
 // pick the next spot for something on the water: straight water all the way, not too far from home
 function seaTarget(u,range){for(let k=0;k<12;k++){const tx=u.cx+(R()-.5)*range*2,tz=u.cz+(R()-.5)*range*2;if(isWater(tx,tz)&&waterLine(u.x,u.z,tx,tz)){u.tx=tx;u.tz=tz;return}}
  u.tx=u.cx;u.tz=u.cz}
-function sail(u,v,dt){const dx=u.tx-u.x,dz=u.tz-u.z,l=Math.hypot(dx,dz);if(l<.15){seaTarget(u,u.c=='b'?12:8);return}
+// cargo ships: now and then one loads up and sails off the map to a trading partner, then comes back
+function edgeWater(u){for(let k=0;k<40;k++){const side=R()*4|0,t=2+R()*(N-4),x=side==0?1:side==1?N-2:t,z=side==2?1:side==3?N-2:t;if(isWater(x,z)&&waterLine(u.x,u.z,x,z))return[x,z]}return null}
+function cargoTrip(u){if(u.trip=='out'){u.trip='away';u.back=performance.now()+20000+R()*25000;
+  if(G.w&&G.w.me>=0&&R()<.5){const p=G.w.c.map((c,i)=>[c.tr||0,i]).filter(x=>x[0]>0&&x[1]!=G.w.me);if(p.length){const j=p[R()*p.length|0][1];if(G.t-(G.cargoNews||-9)>3){G.cargoNews=G.t;news(`A cargo ship left ${G.name} for ${dispName(WG[j].n)} with a full load.`)}}}return true}
+ if(u.trip=='home'){u.trip=0;return false}
+ if(!u.trip&&R()<.35){const e=edgeWater(u);if(e){u.trip='out';u.tx=e[0];u.tz=e[1];return true}}return false}
+function sail(u,v,dt){if(u.trip=='away'){if(performance.now()<u.back)return;u.trip='home';u.tx=u.cx;u.tz=u.cz;return}
+ const dx=u.tx-u.x,dz=u.tz-u.z,l=Math.hypot(dx,dz);if(l<.15){if(u.cargo&&cargoTrip(u))return;seaTarget(u,u.c=='b'?12:8);return}
  const want=Math.atan2(dx,dz);let dy=want-u.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));u.yaw+=dy*Math.min(1,dt/900);
  const st=Math.min(l,v*dt/1000*Math.max(0,Math.cos(dy)));const nx=u.x+Math.sin(u.yaw)*st,nz=u.z+Math.cos(u.yaw)*st;if(isWater(nx,nz)){u.x=nx;u.z=nz}else seaTarget(u,6)}
 function drawUnits(dt){if((unitScanT-=dt)<=0){unitScanT=3000;scanUnits()}
@@ -4130,7 +4172,7 @@ function drawUnits(dt){if((unitScanT-=dt)<=0){unitScanT=3000;scanUnits()}
   else if(u.c=='a'){const r=u.fly=='heli'?2.2:5,h=u.fly=='heli'?1.1:2.6,w=(u.fly=='heli'?.25:.45)*sf;u.ang+=w*dt/1000;
    const p=(a)=>[u.cx+Math.cos(a)*r,hAt(u.cx,u.cz)+h+(u.fly=='heli'?Math.sin(t*1.3+u.i)*.05:0),u.cz+Math.sin(a)*r];
    const A=p(u.ang),B=p(u.ang+.05);DUM.position.set(...A);DUM.scale.set(1,1,1);DUM.lookAt(...B);if(u.fly!='heli')DUM.rotateZ(-.25);DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}
-  else{sail(u,.35,sdt);DUM.position.set(u.x,WY-.012+Math.sin(t*.9+u.i)*.006,u.z);DUM.rotation.set(Math.sin(t*.7+u.i)*.02,u.yaw,0);DUM.scale.set(1,1,1);DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}}
+  else{sail(u,u.trip?.6:.35,sdt);if(u.trip=='away')continue;DUM.position.set(u.x,WY-.012+Math.sin(t*.9+u.i)*.006,u.z);DUM.rotation.set(Math.sin(t*.7+u.i)*.02,u.yaw,0);DUM.scale.set(1,1,1);DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}}
  // ground units drive like other traffic
  const live=moveV(ground,dt,1,.7);for(const u of ground){if(!live.includes(u)){const a=nearRoadTile(u.i,8);u.dead=0;if(a>=0){u.a=a;u.b=nextOn(a,-1,1);u.t=0}if(a<0||u.b<0)continue}
   imPushM(u.key,laneXform(u,LANEO[rtype[u.b]]??.12,.008).clone())}
@@ -4215,7 +4257,7 @@ function evalTile(i){const T=TOOLS[tool],t=terr[i],k=kind[i],z=zone[i],L=lvl[i],
  switch(T.type){
   case'doze':if(T.only=='zone')return!k&&z?(L?10*L:0):null;if(T.only=='tree')return t==3&&!k&&!z?3:null;if(T.only=='road')return k==1||k==2||k==RAIL?(t==1?10:2):null;
   case'doze':if(k&&k!=RUB){if(k==1&&t==1)return 10;if(k<=2||k==RAIL)return 2;return Math.round((D[k].cost||0)*.1)}if(k==RUB)return 5;if(z)return L?10*L:0;if(t==3)return 3;return null;
-  case'road':{const c=T.cost||10;if(k==RAIL&&t!=1){const rt=railRT(i);if(rt==1){why='A road cannot cross high-speed rail at ground level.';return null}return c*4}if(k==1){if(rtype[i]==(T.rt||0))return null;return t==1?c*3:c}if(!free||L)return null;return t==1?Math.max(50,c*3):c+f}
+  case'road':{const c=T.cost||10;if(T.tun){if(t!=1){why='An underwater tunnel goes across water. Use normal roads on land.';return null}if(k==1&&G.tun&&G.tun[i])return null;if(k&&k!=1)return null;return c}if(k==RAIL&&t!=1){const rt=railRT(i);if(rt==1){why='A road cannot cross high-speed rail at ground level.';return null}return c*4}if(k==1){if(rtype[i]==(T.rt||0))return null;return t==1?c*3:c}if(!free||L)return null;return t==1?Math.max(50,c*3):c+f}
   case'rail':{const c=T.cost||25;if(k==1&&t!=1){if(isX(i))return null;if((T.rt||0)==1){why='High-speed rail cannot cross a road at ground level. Use elevated track over roads.';return null}return c*4}if(k==RAIL){if(railRT(i)==(T.rt||0))return null;return c}if(!free||L)return null;return t==1?Math.max(80,c*3):c+f}
   case'stop':if(k!=1){why='Place it on a street.';return null}if(stopA[i])return null;if(T.st==2&&rtype[i]!=11){why='A tram stop goes on a tram street.';return null}if(T.st==1&&[2,4,5,9,12,17].includes(rtype[i])){why='Buses do not stop on this kind of road.';return null}return T.cost;
   case'sub':return subA[i]?null:t==1?T.cost*3:T.cost;
@@ -4228,6 +4270,10 @@ function evalTile(i){const T=TOOLS[tool],t=terr[i],k=kind[i],z=zone[i],L=lvl[i],
   case'plant':return(t==0||t==2)&&!k&&!z?5:null;
   case'terra':if((k&&k!=RUB)||L)return null;if(T.dir==-9)return t!=1&&!z?60:null;if(T.dir==0)return t!=1&&el[i]>0?25:null;if(T.dir>0){if(t==1)return 50;return el[i]<4?25:null}if(t==1)return null;return el[i]>0?25:50;
   case'bld':{if(T.onWater){const x=i%N,y=i/N|0;if(x<T.sz-1||y<T.sz-1){why='Too close to the map edge.';return null}for(const[j]of fp(i,T.sz))if(terr[j]!=1||kind[j]){why=`${T.name} must go on ${T.sz>1?T.sz+'×'+T.sz+' tiles of ':''}open water.`;return null}return T.cost}
+  // road works (flyover, underpass, roundabout, interchange...) go right on top of the roads they join
+  if(D[T.id]&&D[T.id].xroad){const x=i%N,y=i/N|0;if(x<T.sz-1||y<T.sz-1){why='Too close to the map edge.';return null}let road=0;
+   for(const[j]of fp(i,T.sz)){const kj=kind[j];if(terr[j]==1||isX(j)||(kj&&kj!=1&&kj!=RUB)||lvl[j]){why=`Put the ${T.name.toLowerCase()} on a road junction or on clear land beside the road.`;return null}if(kj==1)road++;if(el[j]!=el[i]){why=`The ${T.name.toLowerCase()} needs flat ground.`;return null}}
+   if(!road&&!fp(i,T.sz).some(([j])=>rd[j]<=1)){why=`Put the ${T.name.toLowerCase()} on a road.`;return null}return T.cost}
   if(T.sz>1){const x=i%N,y=i/N|0;if(x<T.sz-1||y<T.sz-1){why='Too close to the map edge.';return null}let c=T.cost;for(const[j]of fp(i,T.sz)){const kj=kind[j];if(terr[j]==1||(kj&&kj!=RUB)||lvl[j]){why=`${/^[aeiou]/i.test(T.name)?"An":"A"} ${T.name.toLowerCase()} needs ${T.sz}×${T.sz} clear land.`;return null}if(el[j]!=el[i]){why=`${/^[aeiou]/i.test(T.name)?"An":"A"} ${T.name.toLowerCase()} needs ${T.sz}×${T.sz} flat land.`;return null}if(terr[j]==3)c+=5}return c}
    if(t==1||!free||L)return null;
    if(T.id==K.bus&&rd[i]>1){why='A bus stop must be next to a road.';return null}
@@ -4252,7 +4298,7 @@ function apply(list){const T=TOOLS[tool];if(T.type=='land'){const ps=[...new Set
  const touch=new Set();for(const i of ok){if(T.type=='bld'&&T.sz>1)fp(i,T.sz).forEach(([j])=>touch.add(j));else tilesOf(i).forEach(j=>touch.add(j))}
  undo={m:G.money,t:[...touch].map(i=>[i,...AR.map(k=>G[k][i])])};
  for(const i of ok){
-  if(T.type=='doze'){if(G.xing&&G.xing[i])delete G.xing[i];if(kind[i]){stopA[i]=0;if(big(i))for(const j of tilesOf(i)){kind[j]=0;part[j]=0;burn[j]=0}else{kind[i]=0;part[i]=0;burn[i]=0}}else if(zone[i]){zone[i]=0;lvl[i]=0;burn[i]=0}else if(terr[i]==3)terr[i]=0;continue}
+  if(T.type=='doze'){if(G.xing&&G.xing[i])delete G.xing[i];if(G.tun&&G.tun[i])delete G.tun[i];if(kind[i]){stopA[i]=0;if(big(i))for(const j of tilesOf(i)){kind[j]=0;part[j]=0;burn[j]=0}else{kind[i]=0;part[i]=0;burn[i]=0}}else if(zone[i]){zone[i]=0;lvl[i]=0;burn[i]=0}else if(terr[i]==3)terr[i]=0;continue}
   if(T.type=='terra'){if(kind[i]==RUB)kind[i]=0;if(T.dir==-9){terr[i]=1;el[i]=0;zone[i]=0;lvl[i]=0;continue}if(T.dir==0){el[i]=0;continue}if(T.dir>0){if(terr[i]==1){terr[i]=0;el[i]=0}else el[i]++}else{if(el[i]>0)el[i]--;else{terr[i]=1;zone[i]=0;lvl[i]=0}}continue}
   if(T.type=='plant'){terr[i]=3;continue}if(T.type=='paint'){terr[i]=T.t;continue}
   if(T.type=='stop'){stopA[i]=T.st;continue}if(T.type=='sub'){subA[i]=1;continue}if(T.type=='subdoze'){subA[i]=0;continue}if(T.type=='ug'){ugA[i]|=T.bit;continue}if(T.type=='ugdoze'){ugA[i]=0;continue}
@@ -4261,6 +4307,7 @@ function apply(list){const T=TOOLS[tool];if(T.type=='land'){const ps=[...new Set
    if(T.type=='rail'&&kind[j]==1){(G.xing||(G.xing={}))[j]=(T.rt||0)+1;continue} // a level crossing (or an elevated line over the road)
    if(T.type=='road'&&kind[j]==RAIL){const rt=railRT(j);kind[j]=1;rtype[j]=T.rt||0;(G.xing||(G.xing={}))[j]=rt+1;continue}
    if(G.xing&&G.xing[j])delete G.xing[j];
+   if(T.type=='road'&&T.tun)(G.tun||(G.tun={}))[j]=1;else if(G.tun&&G.tun[j])delete G.tun[j];
    if(T.type=='zone'){zone[j]=T.z;lvl[j]=0}else{zone[j]=0;lvl[j]=0;kind[j]=T.id;part[j]=p;if(T.type=='road'||T.type=='rail')rtype[j]=T.rt||0}}}
  G.money-=tot;if(T.type=='road')G.stats.roads=(G.stats.roads||0)+ok.length;if(T.type=='bld'){const fk=G.stats.first||(G.stats.first={});if(!fk[T.id]){fk[T.id]=1;const x=25+(T.lv||1)*15;news(`First ${T.name.toLowerCase()} built: +${x} XP.`,'good');addXP(x)}G.stats.built=(G.stats.built||0)+ok.length}else if(G.mods.money)G.money=Math.max(G.money,1e12);if(T.type=='terra')calcNearW();refresh();hud();if(panelKind=='info')showInfo(panelTile);
  sfx(T.type=='doze'?'doze':T.type=='zone'||T.type=='plant'?'zone':T.type=='terra'?'doze':'build')}
