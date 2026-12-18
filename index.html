@@ -205,7 +205,14 @@ body.title-on>*:not(canvas):not(#title):not(#load),body.title-on #mini{display:n
  #rot{top:calc(52px + env(safe-area-inset-top));right:calc(max(8px,env(safe-area-inset-right)) + 104px);flex-direction:row}
  body.cat-open .tool{width:120px;padding:6px}body.cat-open .tool canvas{width:104px;height:84px}body.cat-open .cat{width:62px}body.cat-open .cat canvas{width:52px!important;height:42px!important}
  #panel{max-height:calc(100% - 60px)}
+ /* landscape phone: slimmer top bar, buttons hug the bottom edge, no wasted strips */
+ #top{height:calc(36px + env(safe-area-inset-top))}
+ #dock,#bcl{bottom:max(4px,calc(env(safe-area-inset-bottom) - 8px))}
+ #mini{top:calc(42px + env(safe-area-inset-top));width:80px;height:80px}
+ #rot{top:calc(42px + env(safe-area-inset-top))}
+ #asst{top:calc(42px + env(safe-area-inset-top))}
 }
+html,body{height:100%;height:100dvh}
 @media (max-width:700px){#mini{display:block}}
 #load{background:radial-gradient(ellipse at 50% 35%,#1c3350,#070c14 75%);color:#fff}#load b{font-size:46px;letter-spacing:.06em}#load b::after{content:'';display:block;height:3px;margin:8px auto 0;width:60%;background:linear-gradient(90deg,#ffe08a,#ff7a45)}#load span{color:#9fb6cc}
 </style>
@@ -809,6 +816,23 @@ REALM.forEach(m=>{if(!m.def)return;const[key,name,cat,lv,cost,sz,o,desc]=m.def;D
  ['floatwind','Floating wind turbine','util',12,9000,1,{onw:1,sup:400},'One huge turbine on a floating base. 400 MW, clean. Goes on open water.'],
  ['buoypow','Wave buoy array','util',8,5000,1,{onw:1,sup:150},'A ring of bobbing buoys that make power from waves. 150 MW. Goes on open water.'],
 ].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc:desc+(sz>1?` ${sz}×${sz}.`:'')}));
+// fruit trees: shade, fruit and cleaner air
+[['fruittree','Fruit trees','fun',1,120,1,{r:4,cov:'park',oxy:1},'Mango, guava and orange trees. They soak up pollution around them.'],
+].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc}));
+// services reach about 20 tiles (600 m) like a real neighbourhood station; parks and culture reach at least 12
+for(const d of D){if(!d||!d.cov)continue;if(['police','fire','health','edu','waste','death','justice','army'].includes(d.cov))d.r=Math.max(d.r||0,20);
+ else if(['park','culture'].includes(d.cov))d.r=Math.max(d.r||0,12)}
+// modern waste plants are sealed and filtered: only an open landfill still smells, and only close by
+for(const d of D)if(d&&d.cov=='waste'&&d.pol)d.pol=d.key=='landfill'?8:d.key=='scrapyard'?4:Math.min(d.pol,5);
+// guards for factories, estates and offices
+[['guardpost','Security guard post','svc',2,900,1,{r:8,cov:'police',use:1,jc:6},'A gate booth with armed guards. Cuts crime close by: put one at a factory, estate or office park.'],
+ ['secfirm','Private security company','svc',6,6000,1,{r:16,cov:'police',use:4,jc:60},'Uniformed guards patrol the streets around it, day and night.'],
+].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc}));
+// a river barrage with steel gates: holds back floods, feeds canals for farms and makes some power
+[['barrage','River barrage','util',10,40000,2,{onw:1,sup:300,flood:1},'Steel gates across a river or lake. Holds back floods, waters farms and makes 300 MW. Goes on open water.'],
+].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc}));
+// trees clean the air around them
+for(const d of D)if(d&&['palms','bamboo','pinewood','cherry','orchard','citrus','park','garden','mughalgarden','rosegarden','japgarden','teagarden'].includes(d.key))d.oxy=1;
 // these used to stand on the shore; now they go out on the water, and a sea cable takes their power to land
 for(const d of D)if(d&&['tidal','offwind','floatsol','wave','fishfarm'].includes(d.key)){d.onw=1;delete d.near;d.desc=d.desc.replace('Must touch water.','Goes on open water.')}
 if(D.length>65000)throw new Error("too many building kinds");
@@ -862,16 +886,16 @@ const CATS=[{n:'Inspect',t:['inspect']},
  {n:'Commerce',t:['bazaar','supermarket','hotel','mall','resort','bank','bankhq','carshow','furniture','goldmkt','electromkt','clothmkt','weddinghall','restaurant','fastfood','cafe','dhaba','foodstreet','petrolchain','cngstation','evcharge','carwash','mechanic','hardware','bookshop','bakery','sweetshop','dmart','outlet','wholesale','mandi','fishmkt','nightmkt','coworking','callcentre','startup','expo','skymall','cinemaplex']},
  {n:'Industry',t:['oilrig','warehouse','sawmill','quarry','brickworks','foodfac','textile','mine','oilwell','brewery','cement','distcentre','steelmill','refinery','chemplant','autofac','electronics','shipyard','pharma','techpark','aircraftfac','robotfac','gigafac','chipfab']},
  {n:'Farming',t:['greenhouse','vineyard','fishfarm','vertfarm','ricefield','wheatfield','cottonfield','sugarcane','maize','orchard','citrus','teagarden','poultry','dairy','goatfarm','horsefarm','beehives','coldstore','flourmill','ricemill','sugarmill','ginnery','tractor','silos','fertfac','agrires','hydroponic','fishpond','shrimp','windmill','barn','farm']},
- {n:'Power',t:['diesel','wind','solar','coal','biomass','oilp','gasp','geo','hydro','tidal','offwind','csp','nuke','smr','hydrogen','fusion','antimatter','rooftopsol','floatsol','biogas','wave','battery','dam','floatwind','buoypow','ocurrent','floatnuke']},
+ {n:'Power',t:['diesel','wind','solar','coal','biomass','oilp','gasp','geo','hydro','tidal','offwind','csp','nuke','smr','hydrogen','fusion','antimatter','rooftopsol','floatsol','biogas','wave','battery','dam','barrage','floatwind','buoypow','ocurrent','floatnuke']},
  {n:'Water & waste',t:['well','pump','wtower','sewage','reservoir','wtreat','desal','compost','scrapyard','landfill','recycle','ewaste','incin','wte','plasmagas','tubewell','filtration','waterATM','raintank','headworks']},
  {n:'Services',t:['police','fire','cemetery','polhq','cremat','firehq','prison','court','helipad','policebox','postoffice','community','firetower','jobcentre','cctv','graveyard']},
  {n:'Health',t:['clinic','hosp','medctr','childhosp','ambulance','medschool','dentist','pharmacy','eyehosp','maternity','bloodbank','dialysis','cancerctr','trauma','mentalhosp','rehab','vet','fieldhosp','elderhome','orphanage','medcity','genelab']},
  {n:'Education',t:['kinder','library','school','hschool','techcollege','artschool','uni','planetarium','lawschool','scimuseum','lab','datactr','techinst','coaching','itinst','girlscol','cadetcol','langctr','flightsch','nursing','scicity']},
- {n:'Safety',t:['lifeguard','siren','seismic','shelter','floodwall','hazmat','eoc','rescue','reliefcamp','disasterdepot','weatherstn']},
+ {n:'Safety',t:['guardpost','secfirm','lifeguard','siren','seismic','shelter','floodwall','hazmat','eoc','rescue','reliefcamp','disasterdepot','weatherstn']},
  {n:'Military',t:['milhq','armyacad','intelhq','armsfac','cyberc','radar','bunker','navalb','airbase','missiled','silo','barracks','shield','laser','checkpost','cantonment','ammodepot','trainground','firingrange','tankdepot','artillery','sambase','flakgun','milhosp','paracamp','commandoschool','dronebase','subpen','warmemorial','milmuseum','borderfort','watchtower','nbcshelter','spacecmd']},
  {n:'Government',t:['office','cityhall','taxoffice','archive','coastguard','embassy','foreignmin','parliament','centralbank','stockex','supremect','mint','passport','idoffice','elecom','trafficpol','revenue']},
  {n:'Leisure',t:['bball','playgr','skatepark','football','pool','cinema','ferris','cricket','golf','marina','skislope','waterpark','aquarium','stadium','zoo','casino','arena','amuse','racetrack','dogpark','openair','zipline','minigolf','gokart','icerink','bowling','tennis','hockey','kabaddi','polo','velodrome','sportscx']},
- {n:'Decor',t:['park','garden','plaza','statue','palms','flowerbed','fountain','musicfount','benches','streetlamps','hedgemaze','pond','lake','rosegarden','japgarden','mughalgarden','bamboo','pinewood','cherry','topiary','bandstand','clocktower2','gazebo','sculpture','flagplaza','waterfall','allotment']},
+ {n:'Decor',t:['park','garden','fruittree','plaza','statue','palms','flowerbed','fountain','musicfount','benches','streetlamps','hedgemaze','pond','lake','rosegarden','japgarden','mughalgarden','bamboo','pinewood','cherry','topiary','bandstand','clocktower2','gazebo','sculpture','flagplaza','waterfall','allotment']},
  {n:'Culture',t:['gallery','clock','theatre','concert','fort','opera','tvtower','museum','monument','arch','spire','crystal','pyramid','canal','greek','castle','steppyr','arena','deco','lattice','palace','twist','artscouncil','oldcinema','minar','qawwali','craftvillage','libraryhq']},
  {n:'Religion',t:['church','gurdwara','buddhist','synagogue','stupa','cathedral','mosque','mandir','pagoda','imambargah','dargah','madrassa','eidgah','jamimasjid','smallmosque','shivtemple','krishnatemple','dravidian','jaintemple','goldtemple','chapel','orthodox','shinto','zenmon','fire_temple','bahai','interfaith']},
  {n:'Space',t:['observ','satdish','radioarr','missionc','launchpad','satfac','spaceport','marshab','orbsol','astromine','elevator','rocketmus','moonbase','spacetel','satlaunch']}];
@@ -889,6 +913,8 @@ const posOf=new Int32Array(NN);ORDER.forEach((i,n)=>posOf[i]=n);
 const ARR=k=>k=='kind'?Uint16Array:Uint8Array;
 const AR=['terr','kind','zone','lvl','vari','burn','el','part','trash','rtype','stop','sub','ug'];
 
+/* level crossings and rail over road: G.xing[tile]=rail type+1 on a road tile; the tile stays a road and also carries the rail */
+const isX=i=>G.xing&&G.xing[i]&&kind[i]==1,isRail=i=>kind[i]==RAIL||!!isX(i);
 const LEG=255,isPart=i=>part[i]&&part[i]!=LEG,szOf=i=>D[kind[i]]&&D[kind[i]].sz||1;
 const big=i=>szOf(i)>1&&part[i]!=LEG;
 const anc=i=>isPart(i)?i+(part[i]&3)+(part[i]>>2)*N:i;
@@ -910,6 +936,12 @@ function genMap(s){
   let t=0;if(h<.3&&dc>7)t=1;else if(nf(x,y)>.6&&dc>4)t=3;terr[i]=t;el[i]=t==1?0:h>.74?3:h>.63?2:h>.52?1:0;if(dc<6)el[i]=Math.min(el[i],1)}
  let rx=10+rnd()*(N-20)|0;const w=1+(rnd()*2|0);
  for(let y=0;y<N;y++){rx=clamp(rx+(rnd()*3|0)-1,4,N-5);for(let d=-w;d<=w;d++){terr[y*N+rx+d]=1;el[y*N+rx+d]=0}}
+ // two or three mountain ranges away from the town centre: rock high up, snow on the peaks
+ for(let m=0;m<2+(rnd()*2|0);m++){let mx,my,t=0;do{mx=20+rnd()*(N-40);my=20+rnd()*(N-40);t++}while(Math.hypot(mx-c,my-c)<55&&t<40);
+  const ang=rnd()*6.28,len=24+rnd()*30,pk=12+(rnd()*6|0);
+  for(let s=-len;s<=len;s+=2){const px=mx+Math.cos(ang)*s,py=my+Math.sin(ang)*s,hh=pk*(1-Math.abs(s)/len*.5),rad=11+rnd()*5;
+   for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){const x=px+dx|0,y=py+dy|0;if(x<1||y<1||x>=N-1||y>=N-1)continue;const i=y*N+x;if(terr[i]==1)continue;
+    const e=Math.round(hh*(1-Math.hypot(dx,dy)/rad));if(e>el[i]){el[i]=e;if(e>3&&terr[i]==3&&e>6)terr[i]=0}}}}
  smoothEl();
  for(let i=0;i<NN;i++)if(terr[i]!=1&&!el[i]){const x=i%N,y=i/N|0;for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<N&&ny<N&&terr[ny*N+nx]==1&&terr[i]!=2&&rnd()<.5)terr[i]=2}}
  for(let x=0;x<=c;x++){const i=c*N+x;if(terr[i]!=1)terr[i]=0;kind[i]=1}
@@ -939,7 +971,7 @@ const airOn=()=>ST.airports.filter(i=>pow[i]).length;
 const CNT={};const cnt=k=>CNT[K[k]]||0;
 const XD=D.filter(d=>d&&(d.pop||d.jc||d.ji)),XSUM=f=>{let t=0;for(const d of D)if(d&&d[f]&&CNT[d.id])t+=d[f]*CNT[d.id];return t};
 function calcRoads(){rd.fill(9);const q=[];ST.roads=[];ST.rails=[];ST.stations=0;ST.buses=0;ST.edge=-1;ST.railEdge=0;ST.airports=[];for(const k in CNT)delete CNT[k];
- for(let i=0;i<NN;i++){const k=kind[i];if(k&&!isPart(i)){CNT[k]=(CNT[k]||0)+1;if(k==K.airport&&part[i]!=LEG)ST.airports.push(i)}if(k>1&&D[k]&&D[k].xroad){rd[i]=0;q.push(i)}if(k==1){rd[i]=0;q.push(i);ST.roads.push(i);if(ST.edge<0&&onEdge(i))ST.edge=i}else if(k==RAIL){ST.rails.push(i);if(onEdge(i))ST.railEdge=1}else if(k==K.station)ST.stations++;else if(k==K.bus)ST.buses++}
+ for(let i=0;i<NN;i++){const k=kind[i];if(k&&!isPart(i)){CNT[k]=(CNT[k]||0)+1;if(k==K.airport&&part[i]!=LEG)ST.airports.push(i)}if(k>1&&D[k]&&D[k].xroad){rd[i]=0;q.push(i)}if(k==1){rd[i]=0;q.push(i);ST.roads.push(i);if(isX(i)&&G.xing[i]-1>=3)ST.rails.push(i);if(ST.edge<0&&onEdge(i))ST.edge=i}else if(k==RAIL){ST.rails.push(i);if(onEdge(i))ST.railEdge=1}else if(k==K.station)ST.stations++;else if(k==K.bus)ST.buses++}
  for(let h=0;h<q.length;h++){const i=q[h],d=rd[i];if(d>=4)continue;const x=i%N,y=i/N|0;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(rd[j]>d+1){rd[j]=d+1;q.push(j)}}}}
 // anything out on the water (a plant, a rig) is joined by a sea cable to the nearest powered-up piece of land (up to 40 tiles)
@@ -975,8 +1007,12 @@ function calcPol(){pol.fill(0);
  for(let i=0;i<NN;i++){let s=0;const zz=kind[i]?0:zone[i];if(zz==3)s=lvl[i]*13;else if(zz==7)s=lvl[i]*.8;else if(zz==2)s=lvl[i]*2;else if(zz==5)s=lvl[i]*3;else if(kind[i]==1)s=traf[i]>35?(traf[i]-35)*.3:.4;if(zz==3)s*=1+polEff('indPolM');const d=D[kind[i]];if(d&&d.pol&&!(isPart(i)))s=d.pol*(d.sup?1+polEff('plantPolM'):1);if(!s)continue;
   const r=s>20?6:s>5?3:1,x=i%N,y=i/N|0;
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const dd=Math.hypot(dx,dy);if(dd>r)continue;pol[ny*N+nx]+=s*(1-dd/(r+1))*.55}}
- for(let i=0;i<NN;i++)pol[i]=clamp(pol[i]-COV.park[i]*18-(terr[i]==3?8:0),0,100)}
-function calcLv(){for(let i=0;i<NN;i++){let c=0;if(zone[i]&&lvl[i]&&ZB[zone[i]]<3)c=(12+lvl[i]*12+(zone[i]>3&&zone[i]<9?8:0)+(50-lv[i])*.25)*(zone[i]==8?1.6:zone[i]==10?.4:zone[i]==9?.7:1);crime[i]=clamp(c*(1+polEff('crimeM'))-COV.police[i]*60,0,100);
+ // trees soak up pollution: a forest tile cleans the tiles round it, planted groves and orchards clean a wider ring
+ const clean=new Float32Array(NN);
+ for(let i=0;i<NN;i++){const d=D[kind[i]],r=terr[i]==3&&!kind[i]?2:d&&d.oxy&&!isPart(i)?5:0;if(!r)continue;const x=i%N,y=i/N|0,amt=r==2?5:12;
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const dd=Math.hypot(dx,dy);if(dd<=r)clean[ny*N+nx]+=amt*(1-dd/(r+1))}}
+ for(let i=0;i<NN;i++)pol[i]=clamp(pol[i]-COV.park[i]*18-(terr[i]==3?8:0)-Math.min(40,clean[i]),0,100)}
+function calcLv(){const rcf=recCrimeF();for(let i=0;i<NN;i++){let c=0;if(zone[i]&&lvl[i]&&ZB[zone[i]]<3)c=(12+lvl[i]*12+(zone[i]>3&&zone[i]<9?8:0)+(50-lv[i])*.25)*(zone[i]==8?1.6:zone[i]==10?.4:zone[i]==9?.7:1);crime[i]=clamp(c*(1+polEff('crimeM'))*rcf-COV.police[i]*60,0,100);
  lv[i]=terr[i]==1?0:clamp(20+nearW[i]*14+el[i]*3+COV.park[i]*26+COV.police[i]*6+COV.health[i]*7+COV.edu[i]*9+COV.transit[i]*6+COV.culture[i]*12+(rd[i]<=3?6:0)+(terr[i]==3?4:0)-pol[i]*.7-crime[i]*.25-trash[i]*.25-(zone[i]==8?14:0)+(zone[i]==9?8:zone[i]==10?5:0),0,100)}}
 function stats(){let p=0,jc=0,ji=0,rt=0,rn=0,l2=0,l3=0;for(let i=0;i<NN;i++){const z=zone[i],L=lvl[i];if(!z||!L||kind[i])continue;if(L==2)l2++;else if(L==3)l3++;const y=YIELD[z][L]*(pow[i]?1:.5),B=ZB[z];if(B==1){p+=y;rn++;if(COV.transit[i]>0)rt++}else if(B==2)jc+=y;else ji+=y}
  for(const d of XD){const n=CNT[d.id];if(n){p+=(d.pop||0)*n;jc+=(d.jc||0)*n;ji+=(d.ji||0)*n}}
@@ -1041,7 +1077,7 @@ function advise(){const m=[];
  if(m.length)news(...m[R()*m.length|0])}
 function refresh(){calcRoads();calcPower();calcCov();calcTraffic();calcPol();calcLv();stats();drawMini();dirty=true}
 function step(){G.steps=(G.steps||0)+1;const a=growth(),b=fires();waste();refresh();checkGoals();if(G.steps%14==7)advise();hud();if((a||b)&&panelKind=='info')showInfo(panelTile)}
-function newDay(){const m=calMonth(G.day);G.day=G.t|0;G.appr+=(approval()-G.appr)*.12;crimeDay();cmdDay();worldDay();if(panelKind=='crime')showCrime();if(panelWorld&&G.t%3<1)openWorld();if(calMonth(G.day)!=m)month();hud()}
+function newDay(){const m=calMonth(G.day);G.day=G.t|0;G.appr+=(approval()-G.appr)*.12;crimeDay();cmdDay();recDay();worldDay();if(panelKind=='crime')showCrime();if(panelWorld&&G.t%3<1)openWorld();if(calMonth(G.day)!=m)month();hud()}
 function day(){G.t=Math.floor(G.t)+1+(G.t%1);newDay();step()}
 
 
@@ -1145,7 +1181,9 @@ function startDisaster(type){const t=randBld(),tgt=t>=0?t:(N/2|0)*N+(N/2|0);
  else if(type=='shower'){const c=tgt;DZ.push({type,i:c,t:0,n:0});news('Meteor shower! Rocks are raining from space.','bad');sfx('alarm');focus(c)}
  else if(type=='quake'){DZ.push({type,i:tgt,t:0});shake=3000;news('Earthquake! Buildings are shaking.','bad');sfx('boom');focus(tgt)}
  else if(type=='flood'){const tiles=[];for(let i=0;i<NN;i++)if(terr[i]!=1&&el[i]==0&&nearW[i])tiles.push(i);
-  if(!tiles.length)return news('Heavy rain, but no low land floods.');DZ.push({type,tiles,t:0,lvl:0});WX={type:'rain',until:G.t+.6};news('Flood! Rivers burst their banks onto low land.','bad');sfx('alarm');focus(tiles[tiles.length>>1])}
+  const prot=Math.min(1,cnt('dam')*.45+cnt('barrage')*.3+cnt('floodwall')*.08+cnt('reservoir')*.1);
+  if(!tiles.length)return news('Heavy rain, but no low land floods.');if(prot>=1)return news('Heavy rain upstream, but your dams and barrages held the water back. No flooding.','good');
+  if(prot>0){tiles.sort(()=>R()-.5);tiles.length=Math.max(1,Math.round(tiles.length*(1-prot)));news(`Dams and barrages held back ${Math.round(prot*100)}% of the floodwater.`)}DZ.push({type,tiles,t:0,lvl:0});WX={type:'rain',until:G.t+.6};news('Flood! Rivers burst their banks onto low land.','bad');sfx('alarm');focus(tiles[tiles.length>>1])}
  else if(type=='storm'){DZ.push({type,t:0,acc:0,n:0});WX={type:'storm',until:G.t+.3};news('A lightning storm is striking the city!','bad');sfx('alarm')}
  else if(type=='sinkhole'){DZ.push({type,i:tgt,t:0});news('The ground is giving way: a sinkhole is opening!','bad');sfx('boom');focus(tgt)}
  else if(type=='flare'){const days=cnt('satdish')?.5:1.5;G.flare=G.t+days;news(`Solar flare! The power grid is down for ${days*24} hours.`+(cnt('satdish')?' The satellite uplink gave early warning.':' A satellite uplink shortens outages.'),'bad');sfx('alarm');DZ.push({type,t:0});refresh()}
@@ -1321,7 +1359,7 @@ TOOLS.tramstop={type:'stop',st:2,name:'Tram stop',cost:600,lv:8,desc:'A platform
 TOOLS.subway={type:'sub',name:'Subway tunnel',cost:120,lv:14,desc:'Underground metro tunnel. Runs under anything. Link metro stations with it. Tunnels show in blue while a rail tool is picked.'};
 TOOLS.subdoze={type:'subdoze',name:'Remove subway tunnel',cost:0,lv:14,desc:'Fill in subway tunnels.'};
 const ELEV=[0,0,0,.42,.62];
-const railRT=i=>Math.min(rtype[i]||0,RAILT.length-1),railGrp=i=>RAILT[railRT(i)].grp;
+const railRT=i=>isX(i)?Math.min(G.xing[i]-1,RAILT.length-1):Math.min(rtype[i]||0,RAILT.length-1),railGrp=i=>RAILT[railRT(i)].grp;
 const subVis=()=>['subway','subdoze','metro','metrodepot','elevrail','monorail'].includes(tool)||overlay=='transit';
 
 /* ---- rail surfaces: one 512² atlas per type ---- */
@@ -1371,7 +1409,7 @@ let STOPN={bus:0,tram:0};function countStops(){STOPN.bus=stopsN(1);STOPN.tram=st
 let RG={src:null,g:[[],[],[],[]],sub:[]};
 function railGroups(){if(RG.src===ST.rails)return RG;RG={src:ST.rails,g:[[],[],[],[]],sub:[]};for(const i of ST.rails)RG.g[railGrp(i)].push(i);for(let i=0;i<NN;i++)if(subA[i])RG.sub.push(i);return RG}
 function nextR(i,prev,g){const x=i%N,y=i/N|0,o=[];for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(j===prev)continue;
-  if(g==9?subA[j]:kind[j]==RAIL&&railGrp(j)==g&&Math.abs(el[j]-el[i])<=1)o.push(j)}if(!o.length)return prev>=0&&(g==9?subA[prev]:kind[prev]==RAIL)?prev:-1;return o[R()*o.length|0]}
+  if(g==9?subA[j]:isRail(j)&&railGrp(j)==g&&Math.abs(el[j]-el[i])<=1)o.push(j)}if(!o.length)return prev>=0&&(g==9?subA[prev]:isRail(prev))?prev:-1;return o[R()*o.length|0]}
 const TCARS={pax:['locoE','coach'],cont:['locoD','flatC'],oil:['locoD','tankC'],coal:['locoD','hopper'],mix:['locoD','flatC','tankC','hopper','wagon'],hsr:['bulletH','bulletC'],metro:['metroC','metroC'],mono:['monoC','monoC'],sub:['metroC','metroC']};
 const TSPD={pax:1.6,cont:1.05,oil:1,coal:1,mix:1.05,hsr:3.4,metro:1.9,mono:2.1,sub:2};
 function trainWants(){const rg=railGroups(),L=rg.g.map(a=>a.length),c=cnt;
@@ -1391,7 +1429,7 @@ function trainTick(dt){const rg=railGroups();if((trainT-=dt)<=0){trainT=1500;con
     trains.push({a,b,t:0,s:TSPD[ty]*(.9+R()*.2),train:1,ty,g,n:nc,h:[],seed:R()*1e3|0});n++}
    if(n>w[ty]){let x=n-w[ty];trains=trains.filter(t=>!(t.ty==ty&&x-->0))}}}
  const sp=speed?dt/1000*[0,.9,1.4,2][speed]:0;
- for(const c of trains){const okT=j=>c.g==9?subA[j]:kind[j]==RAIL;if(!okT(c.a)||!okT(c.b)){c.dead=1;continue}
+ for(const c of trains){const okT=j=>c.g==9?subA[j]:isRail(j);if(!okT(c.a)||!okT(c.b)){c.dead=1;continue}
   if(c.wait>0){c.wait-=speed?dt:0;continue}c.t+=sp*c.s;
   while(c.t>=1){c.t-=1;const n=nextR(c.b,c.a,c.g);if(n<0){c.dead=1;break}c.h.push(c.a);if(c.h.length>c.n*.45+3)c.h.shift();c.a=c.b;c.b=n;
    if((c.ty=='pax'||c.ty=='metro'||c.ty=='sub'||c.ty=='mono'||c.ty=='hsr')&&nearStation(n,c.ty)){c.wait=c.ty=='hsr'?1800:1200}}}
@@ -1401,7 +1439,7 @@ function nearStation(i,ty){const x=i%N,y=i/N|0;for(let dy=-1;dy<=1;dy++)for(let 
 function drawTrains(){if(subMesh)subMesh.visible=subVis();const sv=subVis();
  for(const tn of trains){if(tn.g==9&&!sv)continue;const set=TCARS[tn.ty]||TCARS.pax,gap=tn.ty=='tram'?.32:.4;
   for(let w=0;w<tn.n;w++){const[x,z]=pathPt(tn,tn.t-w*gap),[x2,z2]=pathPt(tn,tn.t-w*gap+.05);const ti=clamp(z|0,0,N-1)*N+clamp(x|0,0,N-1);
-   const y=tn.g==9?hAt(x,z)+.08:gy(x,z)+(kind[ti]==RAIL&&rail3d&&RSTY[railRT(ti)].m3d?.03:.02)+(kind[ti]==RAIL?ELEV[railRT(ti)]:0);DUM.position.set(x,y,z);DUM.scale.set(1,1,1);if(Math.hypot(x2-x,z2-z)>1e-4)DUM.lookAt(x2,y,z2);
+   const y=tn.g==9?hAt(x,z)+.08:gy(x,z)+(isRail(ti)&&rail3d&&RSTY[railRT(ti)].m3d?.03:.02)+(isRail(ti)?ELEV[railRT(ti)]:0);DUM.position.set(x,y,z);DUM.scale.set(1,1,1);if(Math.hypot(x2-x,z2-z)>1e-4)DUM.lookAt(x2,y,z2);
    let key=w==0?set[0]:set.length>2?set[1+((tn.seed+w*7)%(set.length-1))]:set[1];if(tn.ty=='hsr'&&w==tn.n-1){DUM.rotateY(Math.PI);key='bulletH'}key=rmTrain(key,(tn.seed|0)+(w==0?0:1));DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}}}
 
 /* ---- trams on tram streets ---- */
@@ -1659,7 +1697,8 @@ function startUnits(m){return{inf:Math.round(m*1.2),arm:Math.round(m*.5),air:Mat
 function unitCap(){const n=natTot(),w=G.w;return Math.round(Math.max(Math.round(w.n.cap0*1.5),Math.round(n.pop*.6))*(1+(w.n.mob||0)*.4)*(1+cnt('armyacad')*.05))}
 const unitsN=()=>{const a=G.w.n.army;return UNITS.reduce((s,u)=>s+(u.k=='nuke'?0:a[u.k]||0),0)};
 function wlog(t,ty){const w=G.w;w.log.unshift({d:G.t,t,ty:ty||''});if(w.log.length>120)w.log.length=120}
-function chooseNation(i){const w=WS();w.me=i;const d=WD(i);w.c[i].rel=100;
+// one country per game: to lead another one, start a new game
+function chooseNation(i){const w=WS();if(w.me!=null&&w.me>=0&&w.me!=i){news(`You already lead ${dispName(WG[w.me].n)}. Start a new game to lead another country.`,'bad');return}w.me=i;const d=WD(i);w.c[i].rel=100;
  w.n={homeName:G.name,tax:.15,army:startUnits(d.mil),cap0:0,res:{done:{},cur:null,pts:0,sp:.004},stab:70,settl:[],fin:{},warW:0,founded:0};w.n.cap0=unitsN();
  w.n.settl.push({n:d.cap+' (capital)',pop:d.capPop||Math.max(50,d.pop*40),dev:1,cty:i,cap:1});for(const[cn,cp]of d.cities)w.n.settl.push({n:cn,pop:cp,dev:1,cty:i});
  wlog(`You now lead ${dispName(WG[i].n)}. ${G.name} is your playable city.`,'good');news(`You now lead ${dispName(WG[i].n)}. Open World to trade, make allies or go to war.`,'good');addXP(100);MI()}
@@ -1814,7 +1853,7 @@ function openWorld(tab){worldCss();const w=WS();if(tab)wTab=tab;panelWorld=true;
  requestAnimationFrame(drawWorld)}
 function closeWorld(){panelWorld=false;if($('world'))$('world').classList.remove('open')}
 function chooseHtml(){const w=G.w;let h=`<h3>Choose your country</h3><p style="color:var(--mut)">Click any country on the map, or pick one below. Your city ${esc(G.name)} becomes part of it. You will run its economy, army, trade and wars.</p>`;
- if(wSel>=0){const d=WD(wSel);h+=`<h3>${esc(dispName(WG[wSel].n))}</h3>`+rowW('Population',fmt(Math.round(d.pop*1e6)))+rowW('GDP',fmtM(d.gdp*1e9))+rowW('Military strength',d.mil+' / 100')+rowW('Technology',d.tech+' / 10')+rowW('Capital',esc(d.cap))+`<p><button class="btn on" data-lead="${wSel}" style="width:100%;margin-top:8px">Lead ${esc(dispName(WG[wSel].n))}</button></p>`}
+ if(wSel>=0){const d=WD(wSel);h+=`<h3>${esc(dispName(WG[wSel].n))}</h3>`+rowW('Population',fmt(Math.round(d.pop*1e6)))+rowW('GDP',fmtM(d.gdp*1e9))+rowW('Military strength',d.mil+' / 100')+rowW('Technology',d.tech+' / 10')+rowW('Capital',esc(d.cap))+`<p><button class="btn on" data-lead="${wSel}" ${G.w.me>=0?"hidden":""} style="width:100%;margin-top:8px">Lead ${esc(dispName(WG[wSel].n))}</button></p>`}
  h+='<input id="wQ" placeholder="Search countries" aria-label="Search countries"><div style="margin-top:6px">'+WG.map((g,i)=>[i,WD(i).gdp]).sort((a,b)=>b[1]-a[1]).map(([i])=>`<button class="btn" data-pick="${i}" style="width:100%;text-align:left;margin:3px 0">${esc(dispName(WG[i].n))} <small style="color:var(--mut)">· GDP ${fmtM(WD(i).gdp*1e9)}</small></button>`).join('')+'</div>';return h}
 function countryHtml(){const w=G.w,me=w.me,i=wSel>=0?wSel:me,c=w.c[i],o=own(i),nm=dispName(WG[i].n),d=WD(i);
  let h=`<h3>${esc(nm)}</h3><p style="color:var(--mut)">${esc(WG[i].reg)}${o!=i?' · part of '+esc(dispName(WG[o].n)):''}${mine(i)?' · yours':''}</p>`;
@@ -1924,11 +1963,12 @@ function issue(k){const C=CMD(),x=CMDS.find(q=>q.k==k);if(!cnt('office'))return 
  if(x.days)news(`Order given: ${x.n}.`,'good');sfx('click');addXP(5);hud();refresh();showCommand()}
 function showCommand(){const C=CMD(),has=cnt('office')>0;
  let h=`<h3>Command office</h3><p style="color:var(--mut)">${has?'Give orders to the police, the army, emergency services and your ministers.':'Build a <b>presidential office</b> (Government tab) to give orders.'}</p>`;
+ h+=`<div class="acts"><button class="btn on" id="recOpen"><b>Recruitment</b><small>${fmt(REC().apps)} citizens have applied to serve</small></button></div>`;
  const on=Object.keys(C.on).filter(k=>C.on[k]>G.t);if(on.length)h+='<h4>Active orders</h4>'+on.map(k=>row(CMDS.find(x=>x.k==k).n,Math.ceil(C.on[k]-G.t)+' days left')).join('');
  h+=row('Unrest',Math.round(CRS().unrest)+'%')+row('Riot',CRS().riot?'<span class="neg">Yes</span>':'No')+(G.w&&G.w.me>=0?row('National stability',Math.round(G.w.n.stab)+'%')+row('Military power',fmt(Math.round(myPower()))):'');
  let g='';for(const x of CMDS){if(x.g!=g){g=x.g;h+=(g!='Police'?'</div>':'')+`<h4>${g}</h4><div class="acts">`}const cd=C.cd[x.k]>G.t,lk=!has||(x.need&&!cnt(x.need));
   h+=`<button class="btn${C.on[x.k]>G.t?' on':''}" data-c="${x.k}"${lk||cd?' disabled':''}><b>${x.n}</b><small>${x.d}<br>${x.c?fmtM(x.c):'Free'}${cd?' · ready in '+Math.ceil(C.cd[x.k]-G.t)+' days':''}${x.need&&!cnt(x.need)?' · needs '+D[K[x.need]].name.toLowerCase():''}</small></button>`}
- h+='</div>';worldCss();openPanel('command',h);pb.onclick=e=>{const b=e.target.closest('button[data-c]');if(!b||b.disabled)return;issue(b.dataset.c)}}
+ h+='</div>';worldCss();openPanel('command',h);pb.onclick=e=>{if(e.target.closest('#recOpen'))return showRecruit();const b=e.target.closest('button[data-c]');if(!b||b.disabled)return;issue(b.dataset.c)}}
 function extraBudget(b){const link=ST.edge>=0,ex=link?1:.4;
  b.prod=ex*(cnt('refinery')*1200+cnt('steelmill')*700+cnt('autofac')*1100+cnt('warehouse')*40+cnt('techpark')*900+cnt('oilterm')*500+cnt('freightyard')*300+XSUM('prod'))+cnt('petrol')*Math.min(40,ST.pop*.004);
  const f=fleetMonth();b.fleetI=f.inc;b.fleetU=f.up}
@@ -2131,7 +2171,7 @@ const INTEL=[
  {k:'unrest',n:'Stir up unrest',d:'Their economy −1.5% and their army −4%.',b:.5,c:1.5e8},
  {k:'gen',n:'Eliminate a commander',d:'Only in war: their army fights worse for 30 days.',b:.35,c:3e8,war:1},
  {k:'coup',n:'Back a coup',d:'Install a friendly government that pays you tribute. Needs an intelligence agency.',b:.12,c:2e9,need:'intelhq'}];
-function intelChance(m,i){const w=G.w,c=w.c[i];return clamp(m.b+intelBonus()-c.tech*.015-(c.rel>50?0:.03)-(m.k=='coup'?powerOf(i)/(myPower()+1)*.08-(c.stab<40?.15:0):0),.03,.95)}
+function intelChance(m,i){const w=G.w,c=w.c[i];return clamp(m.b+intelBonus()+recIntelB()-c.tech*.015-(c.rel>50?0:.03)-(m.k=='coup'?powerOf(i)/(myPower()+1)*.08-(c.stab<40?.15:0):0),.03,.95)}
 function runIntel(k,i){const w=G.w,me=w.me,m=INTEL.find(x=>x.k==k),c=w.c[i],nm=dispName(WG[i].n),t=natTot();if(!m)return;
  if(m.need&&!cnt(m.need))return news(`${m.n} needs an intelligence agency in your city.`,'bad');const wr=myWars().find(x=>x.a==i||x.b==i);if(m.war&&!wr)return news('Only possible while at war with them.','bad');
  if((c.icd||0)>G.t)return news(`Your agents in ${nm} are lying low for ${Math.ceil(c.icd-G.t)} more days.`);const cost=m.c*t.cf;if(G.money<cost)return news(`Not enough funds: that costs ${fmtM(cost)}.`,'bad');
@@ -2258,6 +2298,41 @@ function ugInfo(i){const v=ugA[i];if(!v)return'';const n=UGBITS.filter(([b])=>v&
 {const _si=showInfo;showInfo=function(i){_si(i);const j=panelTile>=0?panelTile:i,t=ugInfo(j)||ugInfo(i);if(!t||panelKind=='')return;const U=UGNET,on=[];
  if(pow[i]&&(ugA[i]&1))on.push('power');if(U.sew[i])on.push('sewer');if(U.gas[i])on.push('gas');if(U.fib[i])on.push('fibre');
  const e=document.createElement('p');e.style.cssText='margin-top:8px;padding:6px 8px;border-radius:8px;background:rgba(120,90,50,.14)';e.textContent='Underground: '+t+(on.length?' · connected: '+on.join(', '):'');pb.append(e)}}
+/* ---------- recruitment: citizens apply to serve; you hire them into a force, they train, you promote the best ----------
+   Forces: army, navy, air force, police, SWAT and the intelligence agency. Each person is a recruit, then trained, then
+   an officer. Trained people make the force stronger: police cut crime, SWAT calms unrest, agents make spying work better,
+   and trained soldiers, sailors and pilots become new units of your national forces once you lead a country. */
+const FORCES=[
+ {k:'army',n:'Army',sal:2400,acad:['armyacad','trainground','cantonment','barracks','commandoschool','cadetcol'],unit:'inf',per:1500,d:'Soldiers. Every 1,500 trained soldiers form a new infantry division.'},
+ {k:'navy',n:'Navy',sal:2800,acad:['navalb','subpen','coastguard'],unit:'navy',per:1000,d:'Sailors. Every 1,000 trained sailors crew a new naval squadron.'},
+ {k:'air',n:'Air force',sal:3600,acad:['airbase','flightsch','dronebase'],unit:'air',per:400,d:'Pilots and ground crew. Every 400 trained airmen form a new air wing.'},
+ {k:'police',n:'Police',sal:2200,acad:['polhq','police','trafficpol'],d:'Officers on patrol. Trained police cut crime across the city.'},
+ {k:'swat',n:'SWAT',sal:4200,acad:['polhq','commandoschool'],d:'Special weapons team. Trained SWAT calm unrest and end riots sooner.'},
+ {k:'intel',n:'Intelligence agency',sal:5200,acad:['intelhq','cyberc'],d:'Agents and analysts. Trained agents make spy missions succeed more often.'}];
+function REC(){const r=G.rec||(G.rec={apps:0,f:{},paid:0,log:[]});for(const f of FORCES)r.f[f.k]??={r:0,t:0,o:0,u:0};return r}
+// people who want to join: more when jobs are scarce and when the city is patriotic (high approval)
+function recDay(){const r=REC(),pop=ST.pop||0;if(pop<200)return;const wk=pop*.55,un=wk>0?Math.max(0,wk-ST.jc-ST.ji)/wk:0;
+ r.apps=Math.min(Math.round(pop*.04),r.apps+Math.round(pop*.002*(1+un*3)*(.6+G.appr/100)));
+ let pay=0;for(const f of FORCES){const s=r.f[f.k],ac=f.acad.reduce((a,k)=>a+(K[k]!=null?cnt(k):0),0);
+  // training: a share of recruits finish each day; training grounds and academies make it faster
+  const done=Math.min(s.r,Math.ceil(s.r*(.015+.01*Math.min(ac,6))));s.r-=done;s.t+=done;
+  pay+=(s.r*f.sal+s.t*f.sal*1.25+s.o*f.sal*3)/30;
+  if(f.unit&&G.w&&G.w.me>=0){const want=Math.floor((s.t+s.o)/f.per);if(want>s.u){const a=G.w.n.army;a[f.unit]=(a[f.unit]||0)+(want-s.u);news(`${want-s.u} new ${f.n.toLowerCase()} unit${want-s.u>1?'s':''} formed from your trained ${f.k=='air'?'airmen':f.k=='navy'?'sailors':'soldiers'}.`,'good');s.u=want}}}
+ G.money-=pay;r.paid=pay*30;
+ const sw=r.f.swat.t+r.f.swat.o*3;if(sw)CRS().unrest=Math.max(0,CRS().unrest-Math.min(3,sw/400))}
+// police strength cuts crime everywhere (up to 35%); agents add to spy success (up to +15%)
+function recCrimeF(){if(!G.rec)return 1;const p=G.rec.f.police,need=Math.max(1,(ST.pop||0)*.0025);return 1-Math.min(.35,(p.t+p.o*3)/need*.35)}
+function recIntelB(){if(!G.rec)return 0;const a=G.rec.f.intel;return Math.min(.15,(a.t+a.o*4)/3000)}
+function recHire(k,n){const r=REC(),f=FORCES.find(x=>x.k==k);n=Math.min(n,r.apps);if(n<=0)return news('No applications waiting. More people apply as the city grows.','bad');
+ const cost=n*800;if(G.money<cost)return news(`Not enough funds: hiring costs ${fmtM(cost)}.`,'bad');G.money-=cost;r.apps-=n;r.f[k].r+=n;news(`${fmt(n)} new recruits joined the ${f.n.toLowerCase()} and started training.`,'good');addXP(Math.min(40,n/50|0));showRecruit()}
+function recPromote(k){const r=REC(),s=r.f[k],f=FORCES.find(x=>x.k==k),n=Math.min(s.t,Math.max(1,Math.round(s.t*.1)));if(!n)return news(`No trained ${f.n.toLowerCase()} members to promote yet.`,'bad');
+ const cost=n*20000;if(G.money<cost)return news(`Not enough funds: promotions cost ${fmtM(cost)}.`,'bad');G.money-=cost;s.t-=n;s.o+=n;news(`${fmt(n)} promoted to officer in the ${f.n.toLowerCase()}.`,'good');showRecruit()}
+function showRecruit(){const r=REC();let h=`<h3>Recruitment</h3><p style="color:var(--mut)">Citizens apply to serve. Hire them into a force; recruits train (faster with academies and bases), then you can promote the best to officers. Salaries are paid every day.</p>`;
+ h+=row('Applications waiting',fmt(r.apps))+row('Salaries per month',fmtM(r.paid||0));
+ for(const f of FORCES){const s=r.f[f.k];h+=`<h4>${f.n}</h4><p style="font-size:12.5px;color:var(--mut);margin:2px 0 6px">${f.d}</p>`+row('Recruits in training',fmt(s.r))+row('Trained',fmt(s.t))+row('Officers',fmt(s.o))+
+  `<div class="acts"><button class="btn" data-rh="${f.k}" data-n="100"><b>Hire 100</b><small>${fmtM(80000)}</small></button><button class="btn" data-rh="${f.k}" data-n="1000"><b>Hire 1,000</b><small>${fmtM(800000)}</small></button><button class="btn" data-rp="${f.k}"><b>Promote 10%</b><small>$20,000 each</small></button></div>`}
+ h+=`<div class="mbtns"><button class="btn" id="recBack">Back to command</button></div>`;
+ worldCss();openPanel('command',h);pb.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='recBack')return showCommand();if(b.dataset.rh)recHire(b.dataset.rh,+b.dataset.n);else if(b.dataset.rp)recPromote(b.dataset.rp)}}
 /* ---------- sound ---------- */
 const SND={on:true,ac:null,amb:null,nb:null};try{SND.on=localStorage.getItem('novapolis-sound')!=='0'}catch(e){}
 function ac(){if(!SND.on)return null;if(!SND.ac){try{SND.ac=new(window.AudioContext||window.webkitAudioContext)();startAmb()}catch(e){SND.on=false;return null}}if(SND.ac.state=='suspended')SND.ac.resume().catch(()=>{});return SND.ac}
@@ -3396,7 +3471,8 @@ function rmProto(root){root.updateMatrixWorld(true);const byMat=new Map();
    if(hasC&&!g.attributes.color)g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3));if(!hasC)g.deleteAttribute('color')}
   const mg=list.length==1?list[0]:mergeGeometries(list,false);if(!mg)continue;geos.push(mg);
   if(!hasC&&mt.vertexColors){mt.vertexColors=false;mt.needsUpdate=true}
-  if(!mt.map&&!hasC&&mt.color&&mt.color.r>.85&&mt.color.g>.85&&mt.color.b>.85&&!mt.transparent)mt.color.setScalar(rmTint); // untextured white parts read as concrete or asphalt, not glare
+  if(rmTint&&!mt.map&&!hasC&&mt.color&&mt.color.r>.85&&mt.color.g>.85&&mt.color.b>.85&&!mt.transparent)mt.color.setScalar(rmTint); // untextured white parts read as concrete or asphalt, not glare
+  for(const q of['map','normalMap','roughnessMap'])if(mt[q])mt[q].anisotropy=MAXA; // crisp when seen at an angle
   if(mt.transparent)mt.depthWrite=true;mats.push(mt)}
  const anyC=geos.some(g=>g.attributes.color);if(anyC)geos.forEach(g=>{if(!g.attributes.color)g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3))});
  const geo=mergeGeometries(geos,true);geo.computeBoundingBox();geo.computeBoundingSphere();geos.forEach(g=>g.dispose());
@@ -3404,7 +3480,7 @@ function rmProto(root){root.updateMatrixWorld(true);const byMat=new Map();
 // first=1 puts it ahead of the background traffic models (things the player placed or picked)
 function rmNeed(k,first){if(RML.has(k))return;if(RMP[k]){if(first){const j=RMQ.indexOf(k);if(j>0){RMQ.splice(j,1);RMQ.unshift(k)}}return}RMP[k]=1;first?RMQ.unshift(k):RMQ.push(k);rmPump()}
 function rmPump(){while(rmBusy<2&&RMQ.length){const k=RMQ.shift(),m=RMK[k];rmBusy++;
- rmLoader.loadAsync('./models/'+m.f+'.glb').then(g=>{rmTint=m.t=='road'?.4:.72;if(RM_PHONE||GFX=='low')rmSmallTex(g.scene);const p=rmProto(g.scene);if(m.fl)p.geo.rotateY(Math.PI);if(m.vs)p.geo.scale(m.vs,m.vs,m.vs);if(m.fl||m.vs){p.geo.computeBoundingBox();p.geo.computeBoundingSphere();p.top=p.geo.boundingBox.max.y}PROTO[k]=p;const s=IMS[k];if(s){if(s.mesh){scene.remove(s.mesh);s.mesh.dispose()}s.mesh=null;s.cap=0;s.p=p}
+ rmLoader.loadAsync('./models/'+m.f+'.glb').then(g=>{rmTint=m.t=='road'?.4:0;if(GFX=='low'||(RM_PHONE&&GFX!='high'))rmSmallTex(g.scene);const p=rmProto(g.scene);if(m.fl)p.geo.rotateY(Math.PI);if(m.vs)p.geo.scale(m.vs,m.vs,m.vs);if(m.fl||m.vs){p.geo.computeBoundingBox();p.geo.computeBoundingSphere();p.top=p.geo.boundingBox.max.y}PROTO[k]=p;const s=IMS[k];if(s){if(s.mesh){scene.remove(s.mesh);s.mesh.dispose()}s.mesh=null;s.cap=0;s.p=p}
   RML.add(k);const dk=m.fly?k+'_f':m.v?k:null;
   if(dk){if(dk!=k){PROTO[dk]=p;const s2=IMS[dk];if(s2){if(s2.mesh){scene.remove(s2.mesh);s2.mesh.dispose()}s2.mesh=null;s2.cap=0;s2.p=p}}
    if(!DYN_KEYS.includes(dk))DYN_KEYS.push(dk);const pool=m.fly?'plane3':RM_POOL[m.t];(RMV[pool]||(RMV[pool]=[])).push(dk)}
@@ -3469,8 +3545,12 @@ if(rmAtlas)rmNeed(RM_RAIL,1);
 // army, air and sea models come out of their bases, rail pieces are the real track, so they are not offered as loose pieces;
 // ones already in a saved city stay where they are and keep working
 {const LOOSE=new Set(['mil','art','sam','bomb','airm','heli','navy','ship','road']);
- for(const c of RM_CATS)c.t=c.t.filter(k=>!LOOSE.has(RMK[k].t));
- for(const c of RM_CATS.filter(c=>!c.t.length)){const n=CATS.indexOf(c);if(n>=0)CATS.splice(n,1)}}
+ for(const m of REALM){const d=D[K[m.k]];if(d&&d.desc)d.desc=d.desc.replace('Real 3D model','Model')}
+ // the real buildings join the game's own menus (homes and towers with the skyline, shops with commerce, and so on)
+ const HOME={home:'Skyline',flats:'Skyline',office:'Skyline',shop:'Commerce',hotel:'Commerce',park:'Commerce',busstop:'Transport',hosp:'Health',
+  fac:'Industry',yard:'Industry',lmk:'Culture',tv:'Culture',bridge:'Decor',deco:'Decor',milbase:'Military',airport:'Transport'};
+ for(const c of RM_CATS){for(const k of c.t){const t=RMK[k].t;if(LOOSE.has(t)||!rmAtlas)continue;const dst=CATS.find(x=>x.n==HOME[t]);if(dst&&!dst.t.includes(k))dst.t.push(k)}
+  const n=CATS.indexOf(c);if(n>=0)CATS.splice(n,1)}}
 // a copy of the game without the models folder (the single-file web page) hides the 3D model menus
 if(rmAtlas)setTimeout(rmLoadVehicles,4000);else for(const c of RM_CATS){const n=CATS.indexOf(c);if(n>=0)CATS.splice(n,1)}
 {const _mi=makeIcons;makeIcons=function(){const keep={};for(const m of REALM)if(TOOLS[m.k]){keep[m.k]=TOOLS[m.k];delete TOOLS[m.k]}
@@ -3481,6 +3561,31 @@ function showCredits(){const rows=RM_CREDITS.map(([t,a,l,s])=>`<div class="slot"
 /* ---------- models for things that stand in open water ----------
    Each sits with y=0 just under the water line (the water surface is a little above), so legs and floats show. */
 function makeWaterProtos(){
+ P('barrage',b=>{b.fl('concrete',1.9,.08,.5,0,.06,0);for(let k=0;k<7;k++){const x=-.9+k*.3;b.fl('concrete',.07,.36,.56,x,-.1,0);b.fl('concrete',.07,.12,.1,x,.26,0)}
+  for(let k=0;k<6;k++){const x=-.75+k*.3;b.fl('metal',.22,.2,.03,x,-.06,-.12);b.fl('yellow',.22,.015,.04,x,.14,-.12);b.fl('white',.22,.03,.3,x,-.07,.2)}
+  b.fl('concrete',1.9,.02,.05,0,.14,.24);b.fl('concrete',1.9,.02,.05,0,.14,-.24);for(let k=0;k<4;k++)b.cyl('metal',.01,.01,.22,-.9+k*.6,.14,.24,6)});
+ if(!MAT.navy)MAT.navy=M('#1f2d4a',.7,0);
+ // security: a guard in uniform, and the gate booth with a barrier
+ P('guardF',b=>{b.cyl('navy',.012,.014,.05,0,0,0,6);b.cyl('navy',.016,.014,.045,0,.05,0,6);b.sph('skin',.011,0,.105,0,1,1,1,6,5);b.cyl('navy',.012,.012,.006,0,.115,0,6)});
+ if(!DYN_KEYS.includes('guardF'))DYN_KEYS.push('guardF');
+ P('guardpost',b=>{b.fl('concrete',.96,.01,.96);b.fl('white',.26,.2,.26,-.28,0,-.28);b.fl('navy',.3,.03,.3,-.28,.2,-.28);b.fl('glass',.27,.07,.27,-.28,.11,-.28);
+  b.cyl('metal',.015,.015,.12,-.1,0,.3,6);for(let k=0;k<6;k++)b.fl(k%2?'white':'red',.07,.016,.016,-.06+k*.07,.11,.3);b.fl('yellow',.8,.004,.05,.1,.011,.38)});
+ P('secfirm',b=>{b.fl('concrete',.96,.01,.96);b.box('fOff0','roofFlat',.62,.36,.5,0,0,-.15);b.fl('navy',.5,.06,.02,0,.24,.11);for(let k=0;k<2;k++)b.fl('navy',.12,.06,.2,-.25+k*.5,0,.32)});
+ // bridge parts: railings, lamps, piers with caps, and tall pylons with stay cables for long spans
+ P('brRail',b=>{b.fl('metal',1,.012,.02,0,.05,0);b.fl('metal',1,.008,.012,0,.025,0);for(let k=0;k<5;k++)b.fl('metal',.01,.06,.01,-.4+k*.2,0,0);b.fl('concrete',1,.02,.05,0,0,0)});
+ P('brLamp',b=>{b.cyl('metal',.008,.01,.32,0,0,0,6);b.fl('metal',.09,.008,.012,.045,.31,0);b.sph('lampG',.016,.09,.3,0,1,.6,1,6,4)});
+ P('brPier',b=>{b.cyl('concrete',.07,.09,1,-.22,0,0,10);b.cyl('concrete',.07,.09,1,.22,0,0,10);b.fl('concrete',.62,.08,.18,0,.94,0)});
+ P('brPylon',b=>{for(const zz of[-.5,.5]){b.fl('concrete',.09,1.1,.07,0,0,zz)}b.fl('concrete',.09,.07,1.07,0,.8,0);b.fl('white',.1,.03,1.07,0,1.08,0);
+  for(let k=1;k<=4;k++){const L=k*.42,h=.92-k*.05;for(const s of[-1,1])for(const zz of[-.46,.46])b.rbox('metal',Math.hypot(L,h),.006,.006,s*L/2,h/2+.06,zz,0,0,-s*Math.atan2(h,L))}});
+ P('brArch',b=>{for(let k=0;k<20;k++){const a=Math.PI*(k+.5)/20,x=-2+k*.2+.1,y=Math.sin(a)*.75+.04;for(const zz of[-.46,.46]){b.fl('red',.21,.05,.05,x,y,zz);if(k%2==0&&y>.1)b.fl('metal',.008,y-.04,.008,x,.04,zz)}}for(let k=0;k<5;k++)b.fl('red',.04,.04,.96,-1.6+k*.8,.7,0)});
+ // level-crossing barrier: post with a red-and-white arm, down (closed) or up (open); a lamp that blinks red
+ const gate=(b,up)=>{b.cyl('metal',.018,.022,.16,0,0,0,8);b.fl('yellow',.05,.012,.05,0,0,0);
+  for(let k=0;k<6;k++){const m=k%2?'white':'red',L=.06;if(up)b.fl(m,.016,L,.016,0,.14+k*L,0);else b.fl(m,L,.016,.016,.03+k*L+L/2,.13,0)}};
+ P('xgateC',b=>gate(b,0));P('xgateO',b=>gate(b,1));
+ P('xlampOn',b=>{b.sph('red',.022,0,.19,.02,1,1,1,8,6)});P('xlampOff',b=>{b.sph('metal',.018,0,.19,.02,1,1,1,8,6)});
+ for(const k of['xgateC','xgateO','xlampOn','xlampOff'])if(!DYN_KEYS.includes(k))DYN_KEYS.push(k);
+ P('fruittree',b=>{b.fl('lawn',.96,.008,.96);for(const[x,z,sc]of[[-.22,-.2,1],[.24,-.12,.9],[-.05,.26,1.05],[.28,.3,.8]]){b.cyl('trunk',.016*sc,.024*sc,.13*sc,x,0,z,6);b.sph('leaf',.15*sc,x,.2*sc,z,1,.85,1,8,6);
+  for(let k=0;k<5;k++){const a=k*1.26+x*9;b.sph('orange',.018,x+Math.cos(a)*.12*sc,.17*sc+(k%2)*.05,z+Math.sin(a)*.12*sc,1,1,1,6,4)}}});
  // oil rig: four legs, a two-level deck, a drilling tower, a crane, a helipad and a flare boom
  P('oilrig',b=>{for(const[x,z]of[[-.55,-.55],[.55,-.55],[-.55,.55],[.55,.55]])b.cyl('yellow',.07,.08,.42,x,-.1,z,10);
   b.fl('darkmetal',1.4,.07,1.4,0,.32,0).fl('metal',1.2,.05,1.2,0,.5,0);
@@ -3529,10 +3634,10 @@ let composer=null,bloom=null,gtao=null;
 /* adaptive resolution: keeps the frame rate up by lowering render scale when a frame is slow */
 const RSC={base:1,k:1,ft:16,n:0,sh:0};
 function perfTick(raw){RSC.ft+=(Math.min(raw,200)-RSC.ft)*.05;if(++RSC.n<60)return;RSC.n=0;
- const lo=GFX=='low'?.5:.6;let k=RSC.k;if(RSC.ft>36&&k>lo)k=Math.max(lo,k-.1);else if(RSC.ft<20&&k<1)k=Math.min(1,k+.05);
+ const lo=GFX=='low'?.5:GFX=='high'?.85:.6;/* high stays sharp even when the frame rate dips */let k=RSC.k;if(RSC.ft>36&&k>lo)k=Math.max(lo,k-.1);else if(RSC.ft<20&&k<1)k=Math.min(1,k+.05);
  if(k!=RSC.k){RSC.k=k;renderer.setPixelRatio(RSC.base*k);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(W,H)}}}
 function shadowTick(){if(GFX=='medium'&&(++RSC.sh%3==0))sunL.shadow.needsUpdate=true}
-function setupGfx(){const pr=Math.min(devicePixelRatio||1,GFX=='high'?1.5:1);RSC.base=pr;RSC.k=1;renderer.setPixelRatio(pr);
+function setupGfx(){const pr=Math.min(devicePixelRatio||1,GFX=='high'?2:1);RSC.base=pr;RSC.k=1;renderer.setPixelRatio(pr);
  const ms=GFX=='high'?4096:2048;if(sunL.shadow.mapSize.x!=ms){sunL.shadow.mapSize.set(ms,ms);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}sunL.castShadow=GFX!='low';
  sunL.shadow.autoUpdate=GFX=='high';sunL.shadow.needsUpdate=true;
  if(composer){composer.dispose&&composer.dispose();composer=null;bloom=null;gtao=null}
@@ -3586,6 +3691,7 @@ function tileColor(i,out){const t=terr[i],k=kind[i],z=zone[i],o=i*4;SP[o]=SP[o+1
  if(k&&k!=2){const key=D[anc(i)==i?k:kind[anc(i)]]?.key;if(GREENK.has(key))return out.setScalar(v);SP[o+3]=1;return out.setScalar(k==1||k==RAIL?.8:.95)}
  if(z){const L=lvl[i];if(!L)return out.setScalar(v).lerp(LOTE[z],.42);
   const B=ZB[z];if(z==7){SP[o+2]=.85;return out.setScalar(.95)}if(B==1&&z!=4)return out.setScalar(v);SP[o+3]=1;return out.setScalar(.97)}
+ if(el[i]>=6&&!z){SP[o+1]=Math.min(1,(el[i]-5)/3);return out.setScalar(el[i]>=10?1.35:v)} // rock high up, snow on the peaks
  if(t==2){SP[o]=1;return out.setScalar(v)}if(t==3){SP[o+2]=.42;return out.copy(FORT)}return out.setScalar(v)}
 function buildTerrain(){calcCH();
  if(!terrMesh){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NN*12),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(NN*12),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(NN*12),3));g.setAttribute('splat',new THREE.BufferAttribute(new Float32Array(NN*16),4));
@@ -3712,7 +3818,7 @@ const roadMat=RMAT[0];
 
 const railMat=new THREE.MeshStandardMaterial({map:railTex,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 let roadMesh=null,railMesh=null,wires=null;
-function nmask(i,k){const x=i%N,y=i/N|0;let m=0;NB.forEach(([dx,dy],n)=>{const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N){if(k==1&&onEdge(i))m|=1<<n;return}if(kind[ny*N+nx]==k)m|=1<<n});return m}
+function nmask(i,k){const x=i%N,y=i/N|0;let m=0;NB.forEach(([dx,dy],n)=>{const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N){if(k==1&&onEdge(i))m|=1<<n;return}if(kind[ny*N+nx]==k||(k==RAIL&&isX(ny*N+nx)))m|=1<<n});return m}
 function tileQuads(list,k,big){const p=[],u=[],u1=[],ix=[],A=big?1024:512,C=big?RCELL:128,PD=big?RPAD:4,IN=big?RIN:120;
  for(const i of list){const x=i%N,z=i/N|0,m=nmask(i,k),U0=(m%4)*C+PD,V0=(m>>2)*C+PD,dk=terr[i]==1,o=p.length/3;
   const cs=[[x,z],[x+1,z],[x+1,z+1],[x,z+1]];for(const[cx,cz]of cs){p.push(cx,(dk?DECK:roadCorner(cx,cz))+.012,cz);u1.push(cx*4,cz*4)}
@@ -3727,6 +3833,21 @@ function buildRoads(){for(const m of[wires,...roadMeshes])if(m){scene.remove(m);
  const w=[];for(let i=0;i<NN;i++){if(kind[i]!=2)continue;const x=i%N,z=i/N|0,h=hAt(x+.5,z+.5)+.47;for(const[dx,dy]of[[1,0],[0,1]]){const nx=x+dx,nz=z+dy;if(nx>=N||nz>=N||kind[nz*N+nx]!=2)continue;const h2=hAt(nx+.5,nz+.5)+.47;for(const s of[-.08,.08]){const ox=dy?s:0,oz=dx?s:0;w.push(x+.5+ox,h,z+.5+oz,nx+.5+ox,h2,nz+.5+oz)}}}
  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(w,3));wires=new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x2a2a2a}));scene.add(wires)}
 
+
+/* ---------- bridges over water: deck with railings and lamps, piers with caps, and on long crossings a cable-stayed pylon
+   or a steel arch every few spans (the style is fixed per bridge so one bridge looks the same along its length) ---------- */
+function bridgeParts(i,x,z,k){const m=nmask(i,k),alongX=(m&3)&&!(m&12),alongZ=(m&12)&&!(m&3),cx=x+.5,cz=z+.5,Q=Math.PI/2,ry=alongX?0:Q;
+ if(!alongX&&!alongZ){if((x+z)%2==0)imPush('pillar',cx,BED,cz,0,1,DECK-BED);return}
+ // edges: railings on both sides, a lamp every third span
+ const o=k==1?.47:.4;for(const s of[-1,1]){if(alongX)imPush('brRail',cx,DECK,cz+s*o,0);else imPush('brRail',cx+s*o,DECK,cz,Q)}
+ const pos=alongX?x:z;if(pos%3==0)for(const s of[-1,1]){if(alongX)imPush('brLamp',cx,DECK,cz+s*o,s>0?Math.PI:0);else imPush('brLamp',cx+s*o,DECK,cz,s>0?-Q:Q)}
+ // piers every second span
+ if(pos%2==0)imPush('brPier',cx,BED,cz,ry,1,DECK-BED-.06);
+ // how long is the water run this tile belongs to?
+ let a=0,b=0;const st=alongX?1:N;for(let j=i-st;j>=0&&terr[j]==1&&(kind[j]==k);j-=st)a++;for(let j=i+st;j<NN&&terr[j]==1&&(kind[j]==k);j+=st)b++;const len=a+b+1;
+ if(len<6)return;const style=hash((alongX?z:x)*977+(i-a*st))%2;
+ if(style==0){if(a%8==4)imPush('brPylon',cx,DECK,cz,ry)} // cable-stayed
+ else if(a%4==0&&b>=3)imPush('brArch',cx+(alongX?1.5:0),DECK,cz+(alongX?0:1.5),ry,1)} // steel arch over four spans
 /* ---------- instancing ---------- */
 const IMS={},DUM=new THREE.Object3D(),TOP=new Float32Array(NN);let EMIT=[],HUBS=[];
 function im(key,cast=true){let m=IMS[key];if(!m){const p=PROTO[key];m=IMS[key]={mesh:null,cap:0,n:0,p,cast,list:[]}}return m}
@@ -3746,8 +3867,8 @@ function buildStatic(){imBegin();EMIT=[];HUBS=[];TOP.fill(0);const mx=new THREE.
   if(t==3&&!k&&!zone[i]){const h=hash(i),nT=2+(h%3);for(let n=0;n<nT;n++){const hh=hash(h+n*7919),ox=.18+(hh%640)/1000,oz=.18+((hh>>>10)%640)/1000,s=.85+((hh>>>20)%50)/100,con=el[i]>=2?(hh&1):((hh>>>3)%5==0);const X=x+ox,Z=z+oz;imPush(con?'treeC':'treeD',X,hAt(X,Z),Z,(hh%628)/100,s*1.1,s*1.1,TREEC[hh%5])}continue}
   if(k==1&&t!=1)roadProps(i,x,z);
   if(k==RAIL&&t!=1)railProps(i,x,z);
-  if(k==RAIL)railTrack3d(i,x,z);
-  if((k==1||k==RAIL)&&t==1){imPush('deck',x+.5,DECK,z+.5);if((x+z)%2==0)imPush('pillar',x+.5,BED,z+.5,0,1,DECK-BED)}
+  if(k==RAIL||(k==1&&isX(i)))railTrack3d(i,x,z);
+  if((k==1||k==RAIL)&&t==1){imPush('deck',x+.5,DECK,z+.5);bridgeParts(i,x,z,k)}
   if(k==2){imPush('pole',x+.5,hAt(x+.5,z+.5),z+.5,(kind[i+1]==2||kind[i-1]==2)?Math.PI/2:0)}
   if(zone[i]&&lvl[i]&&!k&&trash[i]>45)imPush('bagpile',x+.7,hAt(x+.7,z+.85),z+.85,hash(i)%6);
   const key=protoKey(i);if(!key)continue;const p=PROTO[key];if(!p)continue;
@@ -3790,7 +3911,7 @@ function updDynamic(dt){CARCOL??=CARC.map(c=>new THREE.Color(c));PEDCOL??=PEDC.m
  drawTrams();
  drawCrimeVis();
  drawTrains();
- drawUnits(dt);
+ drawUnits(dt);drawXings();
  for(const p of planes){const a=planePos3(p),b=planePos3({...p,t:p.t+.004}),rp=rvOf(p,'plane3'),ps=rp?1.1:1.4;DUM.position.set(...a);DUM.scale.set(ps,ps,ps);DUM.lookAt(...b);DUM.updateMatrix();imPushM(rp||'plane3',DUM.matrix.clone())}
  const spin=TIME*.004;for(const h of HUBS){DUM.position.set(h.x,h.y,h.z);DUM.rotation.set(0,h.ry,pow[h.i]?spin:0);DUM.scale.set(1,1,1);DUM.updateMatrix();imPushM('rotor',DUM.matrix.clone())}
  imEnd(DYN_KEYS)}
@@ -3864,7 +3985,9 @@ function lighting(){const ang=tod*Math.PI*2,elev=(cycle?Math.cos(ang):1)*1.1+.06
  sunL.color.setRGB(1,1-low*.35,1-low*.6);if(SUN.y<=.02)sunL.color.setRGB(.55,.65,1);sunL.intensity=(SUN.y>.02?4.2*day:.35)*(1-rain*.55);
  hemi.intensity=.14+.16*(1-nt)-.06*rain;hemi.color.setRGB(.82-.4*nt,.9-.4*nt,1);scene.environmentIntensity=.16+.26*(1-nt);
  renderer.toneMappingExposure=1.05+.35*nt;starP.material.opacity=nt*(1-rain);
- const fc=scene.fog.color.copy(FOGD).lerp(FOGS,low*(1-nt)*.6).lerp(FOGN,nt).lerp(FOGR,rain*.6*(1-nt));scene.fog.near=CAM.dist*1.6+10-rain*8;scene.fog.far=CAM.dist*5+90-rain*40;
+ if(!window.FOGM)window.FOGM=new THREE.Color('#c9cfd4');const fc=scene.fog.color.copy(FOGD).lerp(FOGS,low*(1-nt)*.6).lerp(FOGN,nt).lerp(FOGR,rain*.6*(1-nt));const hr=(G.t%1)*24,mo=calMonth(G.t),wint=[10,11,0,1].includes(mo)?1:.35,fogDay=(hash((G.t|0)*13+7)%100)/100<.45*wint,
+  mf=fogDay?Math.max(0,1-Math.abs(hr-6.5)/2.5):0; // morning mist that burns off by mid-morning
+ fc.lerp(FOGM,mf*.7);scene.fog.near=(CAM.dist*1.6+10-rain*8)*(1-mf*.85);scene.fog.far=(CAM.dist*5+90-rain*40)*(1-mf*.6);
  const S=clamp(CAM.dist*.85,10,48),sc=sunL.shadow.camera;if(sc.right!==S){sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.near=1;sc.far=220;sc.updateProjectionMatrix()}
  sunL.target.position.set(CAM.tx,CAM.ty,CAM.tz);sunL.position.copy(sunL.target.position).addScaledVector(L,90);
  for(const m of NIGHTM)m.emissiveIntensity=nt*.85*m.userData.night*(G.flare?.1:1);for(const m of LAMPM)m.emissiveIntensity=.15+nt*m.userData.k;
@@ -3901,7 +4024,8 @@ function updPeds(dt){const nr=ST.roads.length,tgt=nr>1?Math.max(0,Math.min(400,S
  for(const w of peds){if(kind[w.a]!=1||kind[w.b]!=1){w.dead=1;continue}w.t+=sp*w.s;while(w.t>=1){w.t-=1;const n=nextP(w.b,w.a);if(n<0){w.dead=1;break}w.a=w.b;w.b=n;if(rtype[n]!=5&&Math.abs(w.o)<.25)w.o=Math.sign(w.o||1)*SIDEO[rtype[n]||0]}}peds=peds.filter(w=>!w.dead)}const CARC=['#e8513c','#f2f2f2','#2f8fd8','#f2b632','#333a44','#3fae55','#c0c6cc'];
 function nextOn(i,prev,k){const x=i%N,y=i/N|0,opts=[];for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(kind[j]==k&&!(k==1&&rtype[j]==5)&&j!==prev&&Math.abs(el[j]-el[i])<=1)opts.push(j)}if(!opts.length)return prev>=0&&kind[prev]==k?prev:-1;return opts[R()*opts.length|0]}
 function moveV(list,dt,k,mul){const sp=speed?dt/1000*[0,.9,1.4,2][speed]*mul:0;
- for(const c of list){if(kind[c.a]!=k||kind[c.b]!=k){c.dead=1;continue}if(c.wait>0){c.wait-=speed?dt:0;continue}const slow=k==1?(c.bus&&rtype[c.b]==10?1.25:1-clamp(traf[c.b]-40,0,60)/90):1;c.t+=sp*c.s*slow;while(c.t>=1){c.t-=1;const n=nextOn(c.b,c.a,k);if(n<0){c.dead=1;break}if(c.train){(c.h||(c.h=[])).push(c.a);if(c.h.length>5)c.h.shift()}c.a=c.b;c.b=n;if(c.bus&&stopA[n]==1)c.wait=1100}}
+ for(const c of list){if(kind[c.a]!=k||kind[c.b]!=k){c.dead=1;continue}if(c.wait>0){c.wait-=speed?dt:0;continue}const slow=k==1?(c.bus&&rtype[c.b]==10?1.25:1-clamp(traf[c.b]-40,0,60)/90):1;c.t+=sp*c.s*slow;while(c.t>=1){c.t-=1;const n=nextOn(c.b,c.a,k);if(n<0){c.dead=1;break}if(k==1&&XCLOSED.has(n)){c.t=.97;c.wait=400;break} // barrier down: wait at the crossing
+   if(c.train){(c.h||(c.h=[])).push(c.a);if(c.h.length>5)c.h.shift()}c.a=c.b;c.b=n;if(c.bus&&stopA[n]==1)c.wait=1100}}
  return list.filter(c=>!c.dead)}
 function updVehicles(dt){const nr=ST.roads.length,tgt=nr>1?Math.min(200,(ST.pop/14+(ST.jc+ST.ji)/26)|0):0;
  let tries=0;while(cars.length<tgt&&tries++<30){const a=ST.roads[R()*nr|0];if(rtype[a]==5||R()*110>traf[a]+12)continue;const b=nextOn(a,-1,1);if(b>=0)cars.push({a,b,t:R(),s:.7+R()*.6,c:CARC[R()*CARC.length|0],bus:busN()>0&&R()<Math.min(.3,.06+busN()*.008),v:carKind(),art:R()<.3})}
@@ -3927,7 +4051,7 @@ function isPoweredNet(i){const x=i%N,y=i/N|0;for(const[dx,dy]of NB){const nx=x+d
 const UNIT_GROUND={mil:.26,art:.3,sam:.3,armyT:.26},UNIT_AIR={airm:1,heli:.5},UNIT_SEA={navy:1.4,ship:1};
 const UNIT_MAX=RM_PHONE?14:40,BOAT_MAX=RM_PHONE?4:10;
 let LIVEU=new Map(),LIVEB=[],unitScanT=0,boatKeys=null;
-window.__units=()=>({u:[...LIVEU.values()].map(u=>u.k+":"+u.c),b:LIVEB.length});
+window.__scan=()=>{scanUnits();return[...LIVEU.keys()]};window.__units=()=>({u:[...LIVEU.values()].map(u=>u.k+":"+u.c),b:LIVEB.length});
 // a moving copy: turned to run along +Z with its front first, and shrunk to a believable size
 function unitProto(k,len){const uk=k+'_u';if(PROTO[uk])return uk;const p=PROTO[k];if(!p||!RML.has(k))return null;
  const g=p.geo.clone();g.computeBoundingBox();let bb=g.boundingBox;
@@ -3944,11 +4068,11 @@ function nearRoadTile(i,R){const x=i%N,y=i/N|0;for(let r=1;r<=R;r++)for(let dy=-
 // which of the player's real models each military building sends out
 const BASE_UNITS={barracks:'mil',cantonment:'mil',tankdepot:'mil',milhq:'mil',armyacad:'mil',trainground:'mil',commandoschool:'mil',borderfort:'mil',
  firingrange:'mil',checkpost:'mil',artillery:'art',sambase:'sam',flakgun:'sam',missiled:'sam',airbase:'airm',dronebase:'airm',paracamp:'heli',
- navalb:'navy',subpen:'navy',coastguard:'navy',harbor:'ship',contport:'ship',cruiseterm:'ship',shipyard:'ship',rm_m01v:'mil'};
+ navalb:'navy',subpen:'navy',coastguard:'navy',guardpost:'guard',secfirm:'guard',harbor:'ship',contport:'ship',cruiseterm:'ship',shipyard:'ship',rm_m01v:'mil'};
 const NOT_FIGHTER=/airliner|airlifter|Tanker|Refuelling|Radar/i;
 const unitPools={};
 // big ships for ports; marinas and lakes already have the small boats
-function unitPool(t){if(unitPools[t])return unitPools[t];return unitPools[t]=REALM.filter(m=>m.t==t&&m.def&&!(t=='airm'&&NOT_FIGHTER.test(m.n))&&!((RM_PHONE||GFX=='low')&&m.hv))
+function unitPool(t){if(t=='guard')return['guardF'];if(unitPools[t])return unitPools[t];return unitPools[t]=REALM.filter(m=>m.t==t&&m.def&&!(t=='airm'&&NOT_FIGHTER.test(m.n))&&!((RM_PHONE||GFX=='low')&&m.hv))
  .sort((a,b)=>hash(a.ic)-hash(b.ic)).slice(0,RM_PHONE?2:5).map(m=>m.k)}
 function nearWater(i,R){const x=i%N,y=i/N|0;for(let r=1;r<=R;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!=r)continue;
   const X=x+dx,Y=y+dy;if(X<1||Y<1||X>=N-1||Y>=N-1)continue;const j=Y*N+X;if(terr[j]==1&&!kind[j]&&terr[j+1]==1&&terr[j-1]==1&&terr[j+N]==1&&terr[j-N]==1)return j}return-1}
@@ -3975,12 +4099,17 @@ function scanUnits(){const seen=new Set();let n=0;
   const sz=d.sz||1,bx=i%N+1-sz/2,bz=(i/N|0)+1-sz/2;let wx=bx,wz=bz;
   if(bt=='navy'){const w=nearWater(i,10);if(w<0)continue;wx=w%N+.5;wz=(w/N|0)+.5}
   for(let q=0;q<per(d)&&n<UNIT_MAX*(war?2:1);q++){const id=i+':'+q,pool=unitPool(bt);if(!pool.length)break;const mk=pool[hash(i*31+q*7)%pool.length],m=RMK[mk];
-   seen.add(id);n++;let u=LIVEU.get(id);if(u&&u.k==mk)continue;const kind3=UNIT_GROUND[bt]?'g':UNIT_AIR[bt]?'a':'s';
+   seen.add(id);n++;let u=LIVEU.get(id);if(u&&u.k==mk)continue;
+   if(bt=='guard'){LIVEU.set(id,{i:i+q*977,k:'guardF',c:'w',cx:bx,cz:bz,r:d.key=='secfirm'?1.6:.55,ang:q*3.14,x:bx,z:bz,base:1});continue}
+   const kind3=UNIT_GROUND[bt]?'g':UNIT_AIR[bt]?'a':'s';
    u={i:i+q*977,k:mk,c:kind3,len:UNIT_GROUND[bt]||UNIT_AIR[bt]||Math.min(UNIT_SEA[bt],Math.max(m.d[0],m.d[2])),cx:wx+(q-1)*.6,cz:wz,ang:hash(i+q)%628/100+q*2.1,
     fly:bt=='heli'?'heli':'jet',x:wx,z:wz,tx:wx,tz:wz,yaw:R()*6.28,base:1};
    if(kind3=='g'){const a=nearRoadTile(i,8);if(a<0)break;u.a=a;u.b=nextOn(a,-1,1);u.t=R();u.s=.8+R()*.3;if(u.b<0)break}
    if(kind3=='s'&&!isWater(u.cx,u.cz)){u.cx=wx;u.cz=wz}
    LIVEU.set(id,u)}}
+ if(typeof CMD=='function'&&CMD().on.martial>G.t&&ST.roads.length){const pool=[...unitPool('mil'),...REALM.filter(m=>m.t=='armyT').map(m=>m.k)];
+  for(let q=0;q<(RM_PHONE?6:14)&&pool.length;q++){const id='ml:'+q;seen.add(id);if(LIVEU.get(id))continue;const a=ST.roads[hash(q*7919+(G.t|0))%ST.roads.length],b=nextOn(a,-1,1);if(b<0)continue;
+   LIVEU.set(id,{i:q*31,k:pool[q%pool.length],c:'g',len:.26,cx:a%N+.5,cz:(a/N|0)+.5,x:0,z:0,a,b,t:R(),s:.8,base:1})}}
  for(const i of[...LIVEU.keys()])if(!seen.has(i))LIVEU.delete(i);
  // boats for open water: only on a map with a real lake or sea
  let w=0;for(let i=0;i<NN;i+=37)if(terr[i]==1)w++;
@@ -3995,7 +4124,8 @@ function sail(u,v,dt){const dx=u.tx-u.x,dz=u.tz-u.z,l=Math.hypot(dx,dz);if(l<.15
  const st=Math.min(l,v*dt/1000*Math.max(0,Math.cos(dy)));const nx=u.x+Math.sin(u.yaw)*st,nz=u.z+Math.cos(u.yaw)*st;if(isWater(nx,nz)){u.x=nx;u.z=nz}else seaTarget(u,6)}
 function drawUnits(dt){if((unitScanT-=dt)<=0){unitScanT=3000;scanUnits()}
  const sf=speed?[0,1,1.5,2][speed]:0,sdt=dt*sf,t=performance.now()/1000;let ground=[];
- for(const u of LIVEU.values()){const key=unitProto(u.k,u.len);if(!key){rmNeed(u.k);continue}
+ for(const u of LIVEU.values()){if(u.c=='w'){u.ang+=.0004*dt*sf;const x=u.cx+Math.cos(u.ang)*u.r,z=u.cz+Math.sin(u.ang)*u.r;imPush('guardF',x,Math.max(0,hAt(x,z)),z,-u.ang);continue} // guards walk their round
+  const key=unitProto(u.k,u.len);if(!key){rmNeed(u.k);continue}
   if(u.c=='g'){ground.push(u);u.key=key}
   else if(u.c=='a'){const r=u.fly=='heli'?2.2:5,h=u.fly=='heli'?1.1:2.6,w=(u.fly=='heli'?.25:.45)*sf;u.ang+=w*dt/1000;
    const p=(a)=>[u.cx+Math.cos(a)*r,hAt(u.cx,u.cz)+h+(u.fly=='heli'?Math.sin(t*1.3+u.i)*.05:0),u.cz+Math.sin(a)*r];
@@ -4009,6 +4139,20 @@ function drawUnits(dt){if((unitScanT-=dt)<=0){unitScanT=3000;scanUnits()}
   DUM.position.set(r.x,Math.max(0,hAt(Math.min(N-1,Math.max(0,r.x)),Math.min(N-1,Math.max(0,r.z))))+2.2,r.z);DUM.scale.set(1,1,1);DUM.lookAt(r.x+r.dx,DUM.position.y,r.z+r.dz);DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}
  RAIDS=RAIDS.filter(r=>r.life>0);
  for(const b of LIVEB){const key=unitProto(b.k,b.len);if(!key)continue;sail(b,.5,sdt);DUM.position.set(b.x,WY-.012+Math.sin(t+b.x)*.005,b.z);DUM.rotation.set(0,b.yaw,0);DUM.scale.set(1,1,1);DUM.updateMatrix();imPushM(key,DUM.matrix.clone())}}
+
+/* ---------- level crossings (phatak): barriers drop and lights flash while a train is near; road traffic waits ---------- */
+let XCLOSED=new Set(),xList=null,xSrc=null;window.__x=()=>({list:xingList().length,closed:[...XCLOSED]});
+function xingList(){if(xSrc===G.xing&&xList&&xList.n==Object.keys(G.xing||{}).length)return xList;xSrc=G.xing;xList=[];xList.n=0;
+ for(const k in G.xing||{}){xList.n++;const i=+k;if(!isX(i))continue;const rt=G.xing[k]-1;if(rt>=3||rt==1)continue; // elevated lines pass over the road
+  const x=i%N,z=i/N|0,alongX=(x>0&&isRail(i-1))||(x<N-1&&isRail(i+1));xList.push({i,x,z,alongX})}return xList}
+function drawXings(){const L=xingList();XCLOSED=new Set();if(!L.length)return;
+ const near=new Set();for(const t of trains){if(t.g!=0)continue;for(const j of[t.a,t.b,...(t.h||[]).slice(-6)]){if(j==null)continue;const x=j%N,z=j/N|0;
+  for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const q=(z+dz)*N+x+dx;if(q>=0&&q<NN)near.add(q)}}}
+ const blink=(performance.now()/450|0)%2;
+ for(const c of L){const shut=near.has(c.i);if(shut)XCLOSED.add(c.i);const cx=c.x+.5,cz=c.z+.5,y=Math.max(0,hAt(cx,cz)),Q=Math.PI/2;
+  // a barrier on each side of the track, each closing its own half of the road
+  const pos=c.alongX?[[cx-.36,cz-.42,0],[cx+.36,cz+.42,Math.PI]]:[[cx-.42,cz+.36,Q],[cx+.42,cz-.36,-Q]];
+  for(const[px,pz,ry]of pos){imPush(shut?'xgateC':'xgateO',px,y,pz,ry);if(shut)imPush(blink?'xlampOn':'xlampOff',px,y,pz,ry)}}}
 /* ---------- minimap ---------- */
 const mm=$('mini'),mg=mm.getContext('2d'),MSZ=256;mm.width=MSZ;mm.height=MSZ;
 const mbuf=mkC(N,N),mb=mbuf.getContext('2d'),mimg=mb.createImageData(N,N);
@@ -4071,8 +4215,8 @@ function evalTile(i){const T=TOOLS[tool],t=terr[i],k=kind[i],z=zone[i],L=lvl[i],
  switch(T.type){
   case'doze':if(T.only=='zone')return!k&&z?(L?10*L:0):null;if(T.only=='tree')return t==3&&!k&&!z?3:null;if(T.only=='road')return k==1||k==2||k==RAIL?(t==1?10:2):null;
   case'doze':if(k&&k!=RUB){if(k==1&&t==1)return 10;if(k<=2||k==RAIL)return 2;return Math.round((D[k].cost||0)*.1)}if(k==RUB)return 5;if(z)return L?10*L:0;if(t==3)return 3;return null;
-  case'road':{const c=T.cost||10;if(k==1){if(rtype[i]==(T.rt||0))return null;return t==1?c*3:c}if(!free||L)return null;return t==1?Math.max(50,c*3):c+f}
-  case'rail':{const c=T.cost||25;if(k==RAIL){if(railRT(i)==(T.rt||0))return null;return c}if(!free||L)return null;return t==1?Math.max(80,c*3):c+f}
+  case'road':{const c=T.cost||10;if(k==RAIL&&t!=1){const rt=railRT(i);if(rt==1){why='A road cannot cross high-speed rail at ground level.';return null}return c*4}if(k==1){if(rtype[i]==(T.rt||0))return null;return t==1?c*3:c}if(!free||L)return null;return t==1?Math.max(50,c*3):c+f}
+  case'rail':{const c=T.cost||25;if(k==1&&t!=1){if(isX(i))return null;if((T.rt||0)==1){why='High-speed rail cannot cross a road at ground level. Use elevated track over roads.';return null}return c*4}if(k==RAIL){if(railRT(i)==(T.rt||0))return null;return c}if(!free||L)return null;return t==1?Math.max(80,c*3):c+f}
   case'stop':if(k!=1){why='Place it on a street.';return null}if(stopA[i])return null;if(T.st==2&&rtype[i]!=11){why='A tram stop goes on a tram street.';return null}if(T.st==1&&[2,4,5,9,12,17].includes(rtype[i])){why='Buses do not stop on this kind of road.';return null}return T.cost;
   case'sub':return subA[i]?null:t==1?T.cost*3:T.cost;
   case'subdoze':return subA[i]?5:null;
@@ -4108,12 +4252,15 @@ function apply(list){const T=TOOLS[tool];if(T.type=='land'){const ps=[...new Set
  const touch=new Set();for(const i of ok){if(T.type=='bld'&&T.sz>1)fp(i,T.sz).forEach(([j])=>touch.add(j));else tilesOf(i).forEach(j=>touch.add(j))}
  undo={m:G.money,t:[...touch].map(i=>[i,...AR.map(k=>G[k][i])])};
  for(const i of ok){
-  if(T.type=='doze'){if(kind[i]){stopA[i]=0;if(big(i))for(const j of tilesOf(i)){kind[j]=0;part[j]=0;burn[j]=0}else{kind[i]=0;part[i]=0;burn[i]=0}}else if(zone[i]){zone[i]=0;lvl[i]=0;burn[i]=0}else if(terr[i]==3)terr[i]=0;continue}
+  if(T.type=='doze'){if(G.xing&&G.xing[i])delete G.xing[i];if(kind[i]){stopA[i]=0;if(big(i))for(const j of tilesOf(i)){kind[j]=0;part[j]=0;burn[j]=0}else{kind[i]=0;part[i]=0;burn[i]=0}}else if(zone[i]){zone[i]=0;lvl[i]=0;burn[i]=0}else if(terr[i]==3)terr[i]=0;continue}
   if(T.type=='terra'){if(kind[i]==RUB)kind[i]=0;if(T.dir==-9){terr[i]=1;el[i]=0;zone[i]=0;lvl[i]=0;continue}if(T.dir==0){el[i]=0;continue}if(T.dir>0){if(terr[i]==1){terr[i]=0;el[i]=0}else el[i]++}else{if(el[i]>0)el[i]--;else{terr[i]=1;zone[i]=0;lvl[i]=0}}continue}
   if(T.type=='plant'){terr[i]=3;continue}if(T.type=='paint'){terr[i]=T.t;continue}
   if(T.type=='stop'){stopA[i]=T.st;continue}if(T.type=='sub'){subA[i]=1;continue}if(T.type=='subdoze'){subA[i]=0;continue}if(T.type=='ug'){ugA[i]|=T.bit;continue}if(T.type=='ugdoze'){ugA[i]=0;continue}
   const tl=T.type=='bld'&&T.sz>1?fp(i,T.sz):[[i,0]];
   for(const[j,p]of tl){if(terr[j]==3)terr[j]=0;if(kind[j]==RUB)kind[j]=0;burn[j]=0;
+   if(T.type=='rail'&&kind[j]==1){(G.xing||(G.xing={}))[j]=(T.rt||0)+1;continue} // a level crossing (or an elevated line over the road)
+   if(T.type=='road'&&kind[j]==RAIL){const rt=railRT(j);kind[j]=1;rtype[j]=T.rt||0;(G.xing||(G.xing={}))[j]=rt+1;continue}
+   if(G.xing&&G.xing[j])delete G.xing[j];
    if(T.type=='zone'){zone[j]=T.z;lvl[j]=0}else{zone[j]=0;lvl[j]=0;kind[j]=T.id;part[j]=p;if(T.type=='road'||T.type=='rail')rtype[j]=T.rt||0}}}
  G.money-=tot;if(T.type=='road')G.stats.roads=(G.stats.roads||0)+ok.length;if(T.type=='bld'){const fk=G.stats.first||(G.stats.first={});if(!fk[T.id]){fk[T.id]=1;const x=25+(T.lv||1)*15;news(`First ${T.name.toLowerCase()} built: +${x} XP.`,'good');addXP(x)}G.stats.built=(G.stats.built||0)+ok.length}else if(G.mods.money)G.money=Math.max(G.money,1e12);if(T.type=='terra')calcNearW();refresh();hud();if(panelKind=='info')showInfo(panelTile);
  sfx(T.type=='doze'?'doze':T.type=='zone'||T.type=='plant'?'zone':T.type=='terra'?'doze':'build')}
