@@ -2365,23 +2365,112 @@ function showRecruit(){const r=REC();let h=`<h3>Recruitment</h3><p style="color:
   `<div class="acts"><button class="btn" data-rh="${f.k}" data-n="100"><b>Hire 100</b><small>${fmtM(80000)}</small></button><button class="btn" data-rh="${f.k}" data-n="1000"><b>Hire 1,000</b><small>${fmtM(800000)}</small></button><button class="btn" data-rp="${f.k}"><b>Promote 10%</b><small>$20,000 each</small></button></div>`}
  h+=`<div class="mbtns"><button class="btn" id="recBack">Back to command</button></div>`;
  worldCss();openPanel('command',h);pb.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='recBack')return showCommand();if(b.dataset.rh)recHire(b.dataset.rh,+b.dataset.n);else if(b.dataset.rp)recPromote(b.dataset.rp)}}
-/* ---------- sound ---------- */
-const SND={on:true,ac:null,amb:null,nb:null};try{SND.on=localStorage.getItem('novapolis-sound')!=='0'}catch(e){}
-function ac(){if(!SND.on)return null;if(!SND.ac){try{SND.ac=new(window.AudioContext||window.webkitAudioContext)();startAmb()}catch(e){SND.on=false;return null}}if(SND.ac.state=='suspended')SND.ac.resume().catch(()=>{});return SND.ac}
+/* ---------- sound: everything is synthesised live (no audio files), so it works offline and weighs nothing ----------
+   Buses: music, ambience and effects, each with its own level. Ambience follows the camera: whatever is near the spot
+   you look at (traffic, trains, water, trees, factories, crowds, rain) is what you hear, louder when zoomed in.
+   Tapping a building plays its own sound. */
+const SND={on:true,music:true,ac:null,amb:null,nb:null,bus:{},L:{},nextChord:0,ci:0};
+try{SND.on=localStorage.getItem('novapolis-sound')!=='0';SND.music=localStorage.getItem('skyrise-music')!=='0'}catch(e){}
+function ac(){if(!SND.on)return null;if(!SND.ac){try{SND.ac=new(window.AudioContext||window.webkitAudioContext)();audioSetup()}catch(e){SND.on=false;return null}}if(SND.ac.state=='suspended')SND.ac.resume().catch(()=>{});return SND.ac}
 function noiseBuf(a){if(!SND.nb){const b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(R()*2-1))/1.02;d[i]=l*3.5}SND.nb=b}return SND.nb}
-function tone(f,d,type,v,f2){const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),gn=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(v||.06,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(a.destination);o.start(t);o.stop(t+d+.03)}
-function burst(d,f,v){const a=ac();if(!a)return;const t=a.currentTime,s=a.createBufferSource(),fl=a.createBiquadFilter(),gn=a.createGain();s.buffer=noiseBuf(a);fl.type='lowpass';fl.frequency.value=f;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(gn).connect(a.destination);s.start(t,R());s.stop(t+d)}
-function startAmb(){const a=SND.ac,s=a.createBufferSource(),fl=a.createBiquadFilter(),gn=a.createGain();s.buffer=noiseBuf(a);s.loop=true;fl.type='lowpass';fl.frequency.value=420;gn.gain.value=0;s.connect(fl).connect(gn).connect(a.destination);s.start();SND.amb=gn}
-function sfx(k){if(!SND.on)return;switch(k){
- case'build':tone(520,.08,'triangle',.06,780);break;case'zone':tone(700,.05,'sine',.04);break;case'doze':burst(.2,900,.25);break;
- case'err':tone(210,.18,'square',.025,150);break;case'click':tone(900,.03,'sine',.025);break;
- case'good':[523,659,784,1047].forEach((f,k)=>setTimeout(()=>tone(f,.2,'triangle',.05),k*110));break;
- case'alarm':tone(880,.3,'sawtooth',.025,440);setTimeout(()=>tone(880,.3,'sawtooth',.025,440),340);break;
- case'boom':burst(1.4,260,.6);break}}
-function updSound(dt){if(!SND.ac||!SND.amb)return;const t=SND.ac.currentTime,tg=SND.on?clamp(.012+ST.pop/50000,0,.06)*(speed?1:.35)*clamp(30/CAM.dist,.5,1.4):0;SND.amb.gain.setTargetAtTime(tg,t,.6);
- if(SND.on&&speed&&darkness()<.2&&R()<dt/5000){const f=2200+R()*900;tone(f,.07,'sine',.012,f*1.3);setTimeout(()=>tone(f*1.1,.06,'sine',.01,f*1.4),110)}}
+function whiteBuf(a){if(!SND.wb){const b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;SND.wb=b}return SND.wb}
+function audioSetup(){const a=SND.ac,comp=a.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(a.destination);SND.an=a.createAnalyser();SND.an.fftSize=1024;comp.connect(SND.an);
+ const mk=v=>{const g=a.createGain();g.gain.value=v;g.connect(comp);return g};SND.bus={sfx:mk(.9),amb:mk(.8),mus:mk(SND.music?.22:0)};
+ // a small room reverb for music and distant sounds
+ const ir=a.createBuffer(2,a.sampleRate*2.2,a.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(R()*2-1)*Math.pow(1-i/d.length,2.6)}
+ SND.verb=a.createConvolver();SND.verb.buffer=ir;const vg=a.createGain();vg.gain.value=.35;SND.verb.connect(vg).connect(comp);
+ // looping ambience layers: noise or tone -> filter -> gain (target set by what is near the camera)
+ const layer=(name,{white,f,type='lowpass',q=.7,osc,ofreq,lfo,lfoAmt=.5})=>{let src;
+  if(osc){src=a.createOscillator();src.type=osc;src.frequency.value=ofreq}else{src=a.createBufferSource();src.buffer=white?whiteBuf(a):noiseBuf(a);src.loop=true;src.playbackRate.value=.85+R()*.3}
+  const fl=a.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=a.createGain();g.gain.value=0;const out=a.createGain();out.gain.value=1;
+  src.connect(fl).connect(g).connect(out).connect(SND.bus.amb);
+  if(lfo){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=lfo;lg.gain.value=lfoAmt;l.connect(lg).connect(out.gain);l.start()}
+  src.start(0,osc?undefined:R());SND.L[name]={g,fl}};
+ layer('traffic',{f:320});layer('crowd',{white:1,f:900,type:'bandpass',q:.9,lfo:.23,lfoAmt:.45});layer('wind',{white:1,f:500,type:'highpass',lfo:.09,lfoAmt:.7});
+ layer('water',{f:520,lfo:.17,lfoAmt:.6});layer('rain',{white:1,f:2400,type:'bandpass',q:.5});layer('industry',{osc:'sawtooth',ofreq:52,f:180});
+ layer('train',{f:140,lfo:3.2,lfoAmt:.35});layer('fire',{white:1,f:1600,type:'bandpass',q:.6,lfo:5.5,lfoAmt:.6});
+ SND.amb=SND.L.traffic.g}
+function env(g,t,a0,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a0);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+function tone(f,d,type,v,f2,bus='sfx',at=0){const a=ac();if(!a)return;const t=a.currentTime+at,o=a.createOscillator(),gn=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(v||.06,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(SND.bus[bus]||a.destination);o.start(t);o.stop(t+d+.03)}
+function burst(d,f,v,type='lowpass',bus='sfx',at=0,white=0){const a=ac();if(!a)return;const t=a.currentTime+at,s=a.createBufferSource(),fl=a.createBiquadFilter(),gn=a.createGain();s.buffer=white?whiteBuf(a):noiseBuf(a);fl.type=type;fl.frequency.value=f;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(gn).connect(SND.bus[bus]||a.destination);s.start(t,R());s.stop(t+d+.05)}
+const startAmb=()=>{};
+/* ---- one-shot sounds ---- */
+const SFX={
+ build:()=>{burst(.12,1800,.35,'bandpass');tone(140,.12,'square',.05,90);burst(.1,2200,.25,'bandpass','sfx',.16);tone(160,.1,'square',.04,100,'sfx',.16)}, // hammer and drop
+ zone:()=>{tone(660,.06,'sine',.035);tone(990,.07,'sine',.025,0,'sfx',.05)},
+ doze:()=>{burst(.5,700,.4);burst(.35,2500,.12,'highpass','sfx',.05,1);tone(70,.4,'sawtooth',.05,40)},
+ err:()=>{tone(220,.16,'square',.025,165);tone(165,.2,'square',.02,0,'sfx',.14)},
+ click:()=>{tone(1250,.025,'sine',.03);burst(.02,4000,.04,'highpass','sfx',0,1)},
+ good:()=>[523,659,784,1047].forEach((f,k)=>tone(f,.25,'triangle',.05,0,'sfx',k*.11)),
+ alarm:()=>{for(let k=0;k<3;k++)tone(720,.42,'sawtooth',.022,1180,'sfx',k*.45)},
+ boom:()=>{burst(1.8,220,.8);tone(48,1.2,'sine',.25,25);burst(.6,1200,.2,'lowpass','sfx',.05,1)},
+ money:()=>{tone(1320,.08,'square',.025);tone(1760,.25,'triangle',.04,0,'sfx',.07);burst(.05,6000,.05,'highpass','sfx',0,1)},
+ horn:()=>{const f=330+R()*120;tone(f,.28,'square',.016);tone(f*1.26,.28,'square',.012)},
+ siren:()=>{for(let k=0;k<2;k++){tone(700,.5,'sawtooth',.014,1100,'amb',k*1);tone(1100,.5,'sawtooth',.014,700,'amb',k*1+.5)}},
+ bell:()=>{for(let k=0;k<4;k++)tone(1480,.25,'triangle',.03,0,'sfx',k*.32)},
+ shipHorn:()=>{tone(98,1.8,'sawtooth',.05);tone(147,1.8,'sawtooth',.03)},
+ trainHorn:()=>{tone(311,1.1,'sawtooth',.03);tone(370,1.1,'sawtooth',.025);tone(466,1.1,'sawtooth',.018)},
+ jet:()=>{const a=ac();if(!a)return;burst(3.5,900,.35,'lowpass','amb',0);burst(3,3000,.08,'bandpass','amb',.2,1)},
+ thunder:()=>{burst(3,160,.9,'lowpass','amb',R()*.3);burst(1.2,500,.3,'lowpass','amb',.05)},
+ bird:()=>{const f=2400+R()*1400,n=2+(R()*3|0);for(let k=0;k<n;k++)tone(f*(1+k*.06),.06,'sine',.012,f*1.35,'amb',k*.09)},
+ cricket:()=>{const f=4200+R()*600;for(let k=0;k<5;k++)tone(f,.025,'sine',.007,0,'amb',k*.05)},
+ clank:()=>{burst(.08,2600,.12,'bandpass','amb',0,1);tone(420+R()*200,.15,'square',.012,0,'amb')},
+ cash:()=>SFX.money(),
+ beep:()=>{tone(1050,.09,'sine',.03);tone(1050,.09,'sine',.03,0,'sfx',.4)},
+ schoolBell:()=>{for(let k=0;k<6;k++)tone(1700,.12,'square',.012,0,'sfx',k*.13)},
+ chime:()=>[784,659,523,392].forEach((f,k)=>tone(f,.9,'sine',.04,0,'sfx',k*.45)),
+ drum:()=>{for(let k=0;k<4;k++){burst(.12,160,.4,'lowpass','sfx',k*.28);tone(90,.12,'sine',.08,50,'sfx',k*.28)}},
+ engine:()=>{tone(60,1,'sawtooth',.05,90);burst(1,300,.2)},
+ hum:()=>{tone(100,1.2,'sawtooth',.02);tone(50,1.2,'sine',.05)},
+ splash:()=>{burst(.6,1400,.25,'bandpass','sfx',0,1);burst(.4,500,.2)},
+ door:()=>{tone(523,.12,'sine',.04);tone(415,.25,'sine',.04,0,'sfx',.14)},
+ crowdCheer:()=>{burst(1.6,1200,.25,'bandpass','sfx',0,1)}};
+function sfx(k){if(!SND.on||!ac())return;const f=SFX[k];if(f)f()}
+/* ---- tap a building: it answers with its own sound ---- */
+function tapSound(i){if(!SND.on)return;const k=kind[i],d=D[k],z=zone[i];let s='click';
+ if(d){const key=d.key,c=d.cov,cat=d.cat;
+  s=c=='police'||c=='justice'?'siren':c=='fire'?'bell':c=='health'?'beep':c=='edu'?'schoolBell':c=='army'||c=='defense'||c=='sdef'?'drum':c=='park'?'bird':c=='culture'?'chime':
+   d.sup?'hum':cat=='trans'?(/air|heli/.test(key)?'jet':/port|harbor|ferry|marina|cruise|ship/.test(key)?'shipHorn':/rail|station|train|metro/.test(key)?'trainHorn':'horn'):
+   cat=='indus'||d.ji?'clank':d.jc||d.prod?'cash':d.pop?'door':/water|pump|desal|wtower|reservoir/.test(key)?'splash':cat=='roads'?'horn':'click';
+  if(RMK&&RMK[key]&&/mil|art|sam/.test(RMK[key].t))s='engine';if(/stadium|arena|cricket|football/.test(key))s='crowdCheer';if(/mosque|church|temple|mandir|gurdwara|cathedral/.test(key))s='chime'}
+ else if(z){s=ZB[z]==1?'door':ZB[z]==2?'cash':'clank'}else if(k==1)s='horn';else if(k==RAIL)s='trainHorn';else if(terr[i]==1)s='splash';else if(terr[i]==3)s='bird';
+ sfx(s)}
+/* ---- background music: slow generative chords and a soft melody; minor and quieter at night ---- */
+const MUS_DAY=[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]],MUS_NIGHT=[[57,60,64],[53,57,60],[55,58,62],[52,55,59]];
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function musicTick(){const a=SND.ac;if(!a||!SND.on||!SND.music)return;const t=a.currentTime;if(t+.3<SND.nextChord)return;const night=darkness()>.3;
+ const prog=night?MUS_NIGHT:MUS_DAY,ch=prog[SND.ci++%prog.length],len=night?9:7,st=Math.max(t,SND.nextChord);SND.nextChord=st+len;
+ for(const n of ch)for(const det of[-4,4]){const o=a.createOscillator(),g=a.createGain(),fl=a.createBiquadFilter();o.type='triangle';o.frequency.value=mtof(n-12);o.detune.value=det;fl.type='lowpass';fl.frequency.value=night?700:1100;
+  g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.05,st+2);g.gain.setValueAtTime(.05,st+len-1.5);g.gain.exponentialRampToValueAtTime(.0001,st+len+.8);o.connect(fl).connect(g);g.connect(SND.bus.mus);g.connect(SND.verb);o.start(st);o.stop(st+len+1)}
+ const notes=ch.map(n=>n+12).concat(ch.map(n=>n+24));for(let k=0;k<(night?3:5);k++){const at=st+.6+k*(len/(night?3.4:5.2))+R()*.3,f=mtof(notes[R()*notes.length|0]),o=a.createOscillator(),g=a.createGain();
+  o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.06,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+1.6);o.connect(g);g.connect(SND.bus.mus);g.connect(SND.verb);o.start(at);o.stop(at+1.7)}}
+function setMusic(on){SND.music=on;try{localStorage.setItem('skyrise-music',on?'1':'0')}catch(e){}if(SND.ac&&SND.bus.mus)SND.bus.mus.gain.setTargetAtTime(on?.22:0,SND.ac.currentTime,.5)}
+/* ---- ambience: look at what is near the camera every half second ---- */
+let sndT=0,evT=0;const SN={};
+function scanNear(){const cx=CAM.tx,cz=CAM.tz,r=clamp(CAM.dist*.45,4,28),st=Math.max(1,r/9|0);let n=0,w=0,f=0,ind=0,com=0;
+ for(let z=Math.max(0,cz-r|0);z<Math.min(N,cz+r);z+=st)for(let x=Math.max(0,cx-r|0);x<Math.min(N,cx+r);x+=st){const i=z*N+x;n++;if(terr[i]==1)w++;else if(terr[i]==3)f++;
+  const zz=zone[i],k=kind[i];if(zz==3||zz==7)ind++;else if(zz==2||zz==5||zz==6)com++;else if(k&&D[k]&&(D[k].ji||D[k].cat=='indus'))ind++;else if(k&&D[k]&&D[k].jc)com++}
+ n=Math.max(1,n);let car=0;const r2=r*r;for(const c of cars){const dx=c.b%N-cx,dz=(c.b/N|0)-cz;if(dx*dx+dz*dz<r2)car++}
+ let tr=99;for(const t of trains){if(t.g==9)continue;const dx=t.b%N-cx,dz=(t.b/N|0)-cz;tr=Math.min(tr,Math.hypot(dx,dz))}
+ let fire=0;for(let z=Math.max(0,cz-r|0);z<Math.min(N,cz+r);z+=2)for(let x=Math.max(0,cx-r|0);x<Math.min(N,cx+r);x+=2)if(burn[z*N+x])fire++;
+ Object.assign(SN,{w:w/n,f:f/n,ind:ind/n,com:com/n,car,tr,fire,r,xing:typeof XCLOSED!='undefined'&&[...XCLOSED].some(i=>Math.hypot(i%N-cx,(i/N|0)-cz)<r),
+  raid:typeof RAIDS!='undefined'&&RAIDS.length>0,boats:typeof LIVEB!='undefined'&&LIVEB.length>0})}
+function updSound(dt){if(!SND.ac||!SND.L.traffic)return;const a=SND.ac,t=a.currentTime;
+ if((sndT-=dt)<=0){sndT=500;scanNear();musicTick();
+  const on=SND.on?1:0,run=speed?1:.4,zf=clamp(28/CAM.dist,.35,1.6),dk=darkness(),day=1-Math.min(1,dk*2),rain=WX.type=='rain'||WX.type=='storm'?1:0;
+  const set=(k,v)=>SND.L[k].g.gain.setTargetAtTime(Math.max(0,v)*on,t,.8);
+  set('traffic',Math.min(1,SN.car/18)*.55*zf*run);set('crowd',Math.min(1,SN.com*3)*.12*zf*day*run);set('wind',.05+clamp(CAM.dist/120,0,.12)+(WX.type=='storm'?.18:0));
+  set('water',Math.min(1,SN.w*2.2)*.3*zf);set('rain',rain*(WX.type=='storm'?.5:.3));set('industry',Math.min(1,SN.ind*3)*.05*zf*run);
+  set('train',SN.tr<SN.r?(1-SN.tr/SN.r)*.6*zf*run:0);set('fire',Math.min(1,SN.fire/3)*.35*zf)}
+ // occasional sounds from what is around
+ if(!SND.on||!speed)return;evT+=dt;if(evT<250)return;const e=evT/1000;evT=0;const zf=clamp(28/CAM.dist,.35,1.6),dk=darkness();
+ const p=x=>R()<x*e;
+ if(dk<.25&&p((.12+SN.f*1.2)*zf))sfx('bird');if(dk>.35&&p((.25+SN.f)*zf))sfx('cricket');
+ if(SN.car>6&&p(.04*Math.min(3,SN.car/10)*zf))sfx('horn');if(SN.ind>.05&&p(.15*zf))sfx('clank');
+ if(SN.tr<SN.r*.6&&p(.05))sfx('trainHorn');if(SN.xing&&p(.9))sfx('bell');if(SN.fire&&p(.08))sfx('siren');
+ if(SN.boats&&SN.w>.2&&p(.012*zf))sfx('shipHorn');if(SN.raid&&p(.25))sfx('jet');if(WX.type=='storm'&&p(.07))sfx('thunder')}
 addEventListener('pointerdown',()=>ac(),true);
-
+window.__snd=()=>{if(!SND.ac)return{none:1};const d=new Float32Array(SND.an.fftSize);SND.an.getFloatTimeDomainData(d);let p=0;for(const v of d)p=Math.max(p,Math.abs(v));const g={};for(const k in SND.L)g[k]=+SND.L[k].g.gain.value.toFixed(3);return{state:SND.ac.state,peak:+p.toFixed(3),g,mus:SND.bus.mus.gain.value,near:SN}};
 /* ---------- 3D engine: setup ---------- */
 const EH=.34,BED=-.3,WY=-.06,DECK=.1,FH=.12,BAY=.13,TU=BAY*8,TV=FH*8,N1=N+1;
 let GFX='high';try{GFX=localStorage.getItem('novapolis-gfx')||(matchMedia('(pointer:coarse)').matches||innerWidth<700?'medium':'high')}catch(e){}
@@ -4259,7 +4348,7 @@ cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointe
 function endPtr(e){ptrs.delete(e.pointerId);
  if(pinch){if(ptrs.size<2)pinch=null;return}
  if(rot){rot=null;return}
- if(pan){if(!pan.moved&&pan.b==0&&tool=='inspect'){let t=pickBld(e.clientX,e.clientY);if(t<0)t=pick(e.clientX,e.clientY);if(t>=0){showInfo(t);sfx('click')}}pan=null;return}
+ if(pan){if(!pan.moved&&pan.b==0&&tool=='inspect'){let t=pickBld(e.clientX,e.clientY);if(t<0)t=pick(e.clientX,e.clientY);if(t>=0){showInfo(t);tapSound(t)}}pan=null;return}
  if(drag){if(e.type=='pointerup')apply(tilesFor(drag.a,drag.b));drag=null;preview.clear();tip.style.display='none'}}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse'&&!drag){hover=-1;preview.clear()}});
@@ -4476,7 +4565,7 @@ const LAYERS=[['','None'],['power','Power'],['water','Water'],['traffic','Traffi
 function showLayers(){openPanel('layers','<h3>Map layers</h3><p style="color:var(--mut)">Colour the map by one measure.</p><div class="lay">'+LAYERS.map(([k,n])=>`<button class="btn${overlay==k?' on':''}" data-k="${k}">${n}</button>`).join('')+'</div>');
  pb.querySelector('.lay').onclick=e=>{const b=e.target.closest('button');if(!b)return;overlay=b.dataset.k;showLayers()}}
 function showMenu(){openPanel('menu',`<h3>City</h3><h4>Name</h4><input type="text" id="nm" maxlength="28" value="${esc(G.name)}">
- <div class="mbtns"><button class="btn" id="mSave">Save now</button><button class="btn" id="mCred">Credits</button><button class="btn" id="mSnd">Sound: ${SND.on?'on':'off'}</button><button class="btn" id="mCyc">Day and night: ${cycle?'on':'off'}</button><button class="btn" id="mSea">Snowy winters: ${cycleSeasons?'on':'off'}</button><button class="btn" id="mDis">Random disasters: ${G.dis?'on':'off'}</button><button class="btn" id="mGfx">Graphics: ${{high:'high',medium:'medium',low:'low (fastest)'}[GFX]}</button><button class="btn" id="mHelp">How to play</button></div>
+ <div class="mbtns"><button class="btn" id="mSave">Save now</button><button class="btn" id="mCred">Credits</button><button class="btn" id="mSnd">Sound: ${SND.on?'on':'off'}</button><button class="btn" id="mMus">Music: ${SND.music?'on':'off'}</button><button class="btn" id="mCyc">Day and night: ${cycle?'on':'off'}</button><button class="btn" id="mSea">Snowy winters: ${cycleSeasons?'on':'off'}</button><button class="btn" id="mDis">Random disasters: ${G.dis?'on':'off'}</button><button class="btn" id="mGfx">Graphics: ${{high:'high',medium:'medium',low:'low (fastest)'}[GFX]}</button><button class="btn" id="mHelp">How to play</button></div>
  <h4>Mods</h4><div class="mbtns">${MODS.map(([k,n])=>`<button class="btn${G.mods[k]?' on':''}" data-mod="${k}">${n}: ${G.mods[k]?'on':'off'}</button>`).join('')}</div>
  <h4>Trigger a disaster</h4><div class="lay">${Object.entries(DIS).map(([k,n])=>`<button class="btn" data-d="${k}">${n}</button>`).join('')}</div>
  <h4>Save slots</h4><div id="slots">${[1,2,3].map(n=>{const m=slotMeta(n);return`<div class="slot"><span>${n}. ${m?esc(m):'<span style="color:var(--mut)">Empty</span>'}</span><button class="btn" data-ss="${n}">Save</button><button class="btn" data-sl="${n}"${m?'':' disabled'}>Load</button></div>`}).join('')}</div>
@@ -4484,7 +4573,8 @@ function showMenu(){openPanel('menu',`<h3>City</h3><h4>Name</h4><input type="tex
  <div class="mbtns"><button class="btn" id="mNew" style="color:var(--acc)">Start a new city…</button></div>
  <p style="font-size:13px;color:var(--mut);margin-top:10px">Saves stay in this browser only. ${dateStr(G.t)} · peak population ${fmt(G.peak)}.</p>`);
  $('nm').oninput=e=>{G.name=e.target.value.trim()||'Skyrise';hud()};$('mSave').onclick=()=>save();$('mCred').onclick=()=>showCredits();$('mDis').onclick=()=>{G.dis=!G.dis;showMenu()};$('mCyc').onclick=()=>{cycle=!cycle;showMenu()};
- $('mSnd').onclick=()=>{SND.on=!SND.on;try{localStorage.setItem('novapolis-sound',SND.on?'1':'0')}catch(e){}if(SND.on){ac();sfx('click')}else if(SND.amb&&SND.ac)SND.amb.gain.setTargetAtTime(0,SND.ac.currentTime,.1);showMenu()};
+ $('mSnd').onclick=()=>{SND.on=!SND.on;try{localStorage.setItem('novapolis-sound',SND.on?'1':'0')}catch(e){}if(SND.on){ac();sfx('click')}else if(SND.ac)for(const k in SND.L)SND.L[k].g.gain.setTargetAtTime(0,SND.ac.currentTime,.1);if(SND.ac&&SND.bus.mus)SND.bus.mus.gain.setTargetAtTime(SND.on&&SND.music?.22:0,SND.ac.currentTime,.2);showMenu()};
+ $('mMus').onclick=()=>{setMusic(!SND.music);ac();showMenu()};
  pb.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{const k=b.dataset.mod;G.mods[k]=!G.mods[k];if(k=='money'&&G.mods.money)G.money=Math.max(G.money,1e12);sfx('click');buildTray();refresh();hud();showMenu()});
  pb.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(!speed)setSpeed(1);startDisaster(b.dataset.d);closePanel()});
  $('mHelp').onclick=()=>$('help').classList.add('open');$('mGfx').onclick=()=>{GFX={high:'medium',medium:'low',low:'high'}[GFX];try{localStorage.setItem('novapolis-gfx',GFX);localStorage.setItem('novapolis-gfx-own','1')}catch(e){}setupGfx();showMenu()};$('mSea').onclick=()=>{cycleSeasons=!cycleSeasons;showMenu()};
