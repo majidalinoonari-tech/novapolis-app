@@ -877,6 +877,70 @@ for(const d of D)if(d&&d.cov=='waste'&&d.pol)d.pol=d.key=='landfill'?8:d.key=='s
  ['monost','Monorail station','rail',22,30000,2,{r:18,cov:'transit',use:8,needRail:1,tour:.3},'A raised glass station on stilts. Monorail trains stop here. Must touch the monorail track. 2×2.'],
  ['elevst','Elevated rail station','rail',12,22000,2,{r:18,cov:'transit',use:8,needRail:1},'A station on columns beside an elevated line. Metro trains stop here. Must touch the track. 2×2.'],
 ].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc}));
+// batch 4: new original buildings
+[['twisttower','Twisting tower','zonep',20,160000,1,{pop:1600,use:50,appr:.2},'Each floor turns a little, so the tower twists as it rises. 1,600 people.'],
+ ['terracetower','Green terrace tower','zonep',18,150000,2,{pop:2200,use:55,oxy:1,appr:.3},'Stepped flats with a garden on every terrace. 2×2.'],
+ ['glasscube','Glass cube offices','zonep',12,60000,1,{jc:700,use:25},'A crisp glass cube full of offices.'],
+ ['helixtower','Helix residences','zonep',22,180000,1,{pop:1700,use:55},'Balconies wind round a round core like a spiral stair.'],
+ ['skybridge','Sky-bridge twin towers','zonep',26,380000,2,{pop:1800,jc:2600,use:120,tour:2},'Two towers joined high up by a glass bridge. 2×2.'],
+ ['crowntower','Crown tower','zonep',24,300000,2,{jc:3400,prod:600,use:110,tour:1},'Offices and a hotel under a glowing crown. 2×2.'],
+ ['steppyramid','Stepped pyramid flats','zonep',14,90000,2,{pop:1500,use:35},'Flats in wide steps, every one with a big terrace. 2×2.'],
+ ['roundtower','Round tower flats','zonep',10,50000,1,{pop:900,use:20},'A round tower of flats with a ring of balconies.'],
+ ['bladetower','Blade tower','zonep',19,140000,1,{jc:1700,use:45},'A thin, sharp office slab.'],
+ ['cantilever','Cantilever block','zonep',16,120000,2,{pop:900,jc:800,use:40},'Big boxes stacked off-centre so they hang over the street. 2×2.'],
+ ['rowhouses','Row houses','zonep',2,2500,1,{pop:70,use:2},'A short terrace of narrow family houses.'],
+ ['courtyard','Courtyard house','zonep',4,6000,1,{pop:40,use:2,appr:.1},'Rooms round a shady inner courtyard with a tree.'],
+ ['mudhouse','Mud-brick village house','zonep',1,800,1,{pop:20},'A cool mud-brick house with a flat roof and a small yard.'],
+ ['logcabin','Log cabin','zonep',2,1500,1,{pop:10,appr:.1},'A wooden cabin with a stone chimney.'],
+ ['ecopods','Eco pod homes','zonep',9,12000,1,{pop:60,use:1,oxy:1},'Small round homes with green roofs and solar panels.'],
+ ['stilthouse','Stilt houses','zonep',3,3000,1,{pop:40,use:1},'Wooden homes raised on posts above the ground.'],
+ ['foodtrucks','Food truck park','zonep',3,1500,1,{jc:20,prod:40,appr:.2},'A ring of food trucks round picnic tables.'],
+ ['nightclub','Night club','zonep',8,9000,1,{jc:30,prod:120,tour:.2,noise:1},'Loud music and bright lights until morning.'],
+ ['icecream','Ice-cream parlour','zonep',2,900,1,{jc:8,prod:25,appr:.2},'Cones and sundaes under a striped awning.'],
+ ['florist','Flower shop','zonep',2,800,1,{jc:6,prod:20},'Buckets of fresh flowers on the pavement.'],
+ ['toystore','Toy store','zonep',3,1500,1,{jc:12,prod:35},'Games, toys and a big teddy in the window.'],
+ ['arcade','Game arcade','zonep',5,3500,1,{jc:15,prod:60},'Glowing game machines and prizes.'],
+ ['deptstore','Department store','zonep',10,40000,2,{jc:400,prod:400,use:25},'Five floors of everything, with big windows. 2×2.'],
+ ['petshop','Pet shop','zonep',3,1200,1,{jc:8,prod:25},'Pets, food and grooming.'],
+ ['gym','Fitness gym','zonep',4,4000,1,{jc:20,prod:50,appr:.1},'Weights, treadmills and classes behind tall glass.'],
+ ['dayspa','Day spa','zonep',7,7000,1,{jc:25,prod:70,appr:.2},'Pools, steam and quiet gardens.'],
+ ['motel','Roadside motel','zonep',4,8000,2,{jc:30,prod:60,tour:.3},'A long row of rooms round a car park, with a tall sign. 2×2.'],
+ ['markethall','Covered market hall','zonep',6,15000,2,{jc:160,prod:180},'Food and goods under one big arched roof. 2×2.'],
+ ['climbing','Climbing wall','fun',4,2500,1,{r:6,cov:'park'},'A tall wall of coloured holds.'],
+ ['trampoline','Trampoline park','fun',3,2200,1,{r:6,cov:'park',prod:30},'Bounce till you drop.'],
+ ['paintball','Paintball field','fun',5,3000,2,{r:8,cov:'park',prod:30},'Forts, barrels and splats. 2×2.'],
+ ['bmx','BMX track','fun',4,2500,2,{r:8,cov:'park'},'Bumps, berms and jumps of dirt. 2×2.'],
+ ['drivein','Drive-in cinema','fun',8,9000,3,{r:12,cov:'park',prod:60,tour:.3},'A giant screen and rows of parked cars. 3×3.'],
+ ['boatlake','Boating lake','fun',5,6000,2,{r:10,cov:'park',appr:.2},'Paddle boats on a small lake. 2×2.'],
+ ['volleyball','Beach volleyball court','fun',3,1200,1,{r:6,cov:'park'},'A sand court with a net.'],
+ ['aquatics','Aquatics centre','fun',14,60000,2,{r:16,cov:'park',tour:.6,use:20},'An Olympic pool under a wave-shaped roof. 2×2.'],
+ ['badminton','Badminton hall','fun',4,3000,1,{r:7,cov:'park'},'Indoor courts for shuttle games.'],
+ ['chesspark','Chess park','fun',2,600,1,{r:5,cov:'park',appr:.1},'Stone tables and a giant chess board.'],
+ ['lightart','Light sculpture','cult',6,5000,1,{r:8,cov:'culture',lit:1,tour:.2},'Glowing rings that change colour at night.'],
+ ['amphitheatre','Stone amphitheatre','cult',9,20000,2,{r:14,cov:'culture',tour:.5},'Open-air seats in a half circle round a stage. 2×2.'],
+ ['belltower','Bell tower','cult',5,6000,1,{r:9,cov:'culture'},'A tall brick tower with bells at the top.'],
+ ['pagoda','Tiered pagoda','cult',8,14000,1,{r:10,cov:'culture',tour:.4},'A five-tier tower with upturned eaves.'],
+ ['pavilion','Glass pavilion','cult',7,9000,1,{r:9,cov:'culture'},'A light glass hall for shows and fairs.'],
+ ['muralwall','Mural wall','cult',2,800,1,{r:5,cov:'culture',appr:.1},'A long wall painted bright by local artists.'],
+ ['roboticslab','Robotics lab','edu',14,25000,1,{r:10,cov:'edu',use:10,jc:30},'Students build and code robots.'],
+ ['musicschool','Music school','edu',6,6000,1,{r:9,cov:'edu',cov2:'culture'},'Lessons in every instrument.'],
+ ['sportsacad','Sports academy','edu',10,30000,2,{r:12,cov:'edu',cov2:'park'},'Training fields, a track and a gym for young players. 2×2.'],
+ ['physio','Physio centre','svc',5,3500,1,{r:8,cov:'health',use:3},'Exercise and care after injuries.'],
+ ['herbal','Herbal medicine centre','svc',3,1800,1,{r:7,cov:'health'},'Healing plants in a garden clinic.'],
+ ['recydrop','Recycling drop-off','util',2,600,1,{r:6,cov:'waste',cap:60},'Coloured bins for glass, paper and cans. Takes 60 t a month.'],
+ ['waterkiosk','Water kiosk','util',2,500,1,{r:5,cov:'water',use:1},'Clean drinking water on tap for the street.'],
+ ['substation','Electric substation','util',5,3000,1,{sup:20},'Transformers and a battery room: steadies the grid and adds 20 MW.'],
+ ['solartree','Solar tree','util',4,900,1,{sup:8,r:3,cov:'park'},'A steel tree with solar leaves: 8 MW and a shady seat.'],
+ ['scooterhub','E-scooter hub','trans',4,700,1,{r:6,cov:'transit'},'Rental electric scooters.'],
+ ['airshipdock','Airship dock','trans',18,50000,2,{r:14,cov:'transit',tour:1.2},'A mooring mast for slow sightseeing airships. 2×2.'],
+ ['printfac','3D print factory','indus',13,40000,2,{ji:260,pol:3,use:30},'Machines print parts layer by layer. 2×2.'],
+ ['solarfac','Solar panel factory','indus',15,60000,2,{ji:320,pol:4,use:40},'Makes solar panels from sand and glass. 2×2.'],
+ ['bottling','Bottling plant','indus',6,18000,2,{ji:180,pol:5,use:15},'Fills bottles with water and drinks. 2×2.'],
+ ['papermill','Paper mill','indus',7,22000,2,{ji:220,pol:12,use:20},'Pulps wood into paper. Smoky. 2×2.'],
+ ['flowerarch','Flower arch','fun',1,250,1,{r:3,cov:'park',appr:.05},'An iron arch covered in roses.'],
+ ['koipond','Koi pond','fun',2,700,1,{r:4,cov:'park',appr:.1},'Orange fish under lily pads, with a little bridge.'],
+ ['kinetic','Kinetic sculpture','fun',4,2000,1,{r:5,cov:'park',tour:.1},'Steel blades that turn in the wind.'],
+].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc}));
 for(const d of D)if(d&&['satdish','tvtower','datactr','cyberc'].includes(d.key)&&!d.cov2){d.cov2='net'}
 // trees clean the air around them
 for(const d of D)if(d&&['palms','bamboo','pinewood','cherry','orchard','citrus','park','garden','mughalgarden','rosegarden','japgarden','teagarden'].includes(d.key))d.oxy=1;
@@ -926,25 +990,25 @@ const CATS=[{n:'Inspect',t:['inspect']},
  {n:'Bulldoze',t:['doze','dozezone','dozetree','dozeroad']},
  {n:'Terrain',t:['buyland','raise','lower','flatten','dig','plant','sand','grass']},
  {n:'Roads',t:['road','roadtun','streetlight','towerlight','roadsign','avenue','highway','oneway','dirt','pedway','cobble','asian','boulevard','country','busway','tramst','motorway','parkway','cyclest','mountain','concst','galli','plazard','tollplaza','roadmaint','trafficc','restarea','truckstop','flyover','roundabout','interchange','footbridge','underpass','busbay','weighbridge','parkinglot','multistorey']},
- {n:'Transport',t:['line','bus','busstop','tramstop','busdepot','busterm','tramdepot','taxidepot','truckdepot','parking','petrol','ferry','heliport','cargo','harbor','airport','bikeshare','parkride','watertaxi','cablecar','regairport','cruiseterm','contport','cargoair','dronehub','hyperloop','rickshaw','brtstation','lorryadda','seaplane','helitaxi','lighthouse']},
+ {n:'Transport',t:['scooterhub','airshipdock','line','bus','busstop','tramstop','busdepot','busterm','tramdepot','taxidepot','truckdepot','parking','petrol','ferry','heliport','cargo','harbor','airport','bikeshare','parkride','watertaxi','cablecar','regairport','cruiseterm','contport','cargoair','dronehub','hyperloop','rickshaw','brtstation','lorryadda','seaplane','helitaxi','lighthouse']},
  {n:'Rail',t:['rail','railsign','hsr','freight','elevrail','monorail','subway','subdoze','station','centralst','hsrst','freightyard','oilterm','raildepot','metro','monost','elevst','metrodepot','railhalt','funicular','grainrail','coalrail','locoworks','intermodal','maglevst']},
  {n:'Underground',t:['ugpower','ugwater','ugsewer','uggas','ugfibre','utiltunnel','ugdoze','subway','subdoze','metro','ugsubst','ugreservoir','ugwaste','ugparking','ugmall','ugbunker']},
  {n:'Zones',t:['res','com','ind','farm','hres','hcom','office','slum','villa','gated','cottage','townhouse','aptblock','bizpark','studenthall','officetower','towerblock','megatower','bungalow','poolvilla','farmhouse','duplex','midrise','condotower']},
- {n:'Skyline',t:['spiretower','lotustower','sailhotel','skygarden','twinarch','stackedtower','obelisk','looptower','supertall']},
- {n:'Commerce',t:['bazaar','supermarket','hotel','mall','resort','bank','bankhq','carshow','furniture','goldmkt','electromkt','clothmkt','weddinghall','restaurant','fastfood','cafe','dhaba','foodstreet','petrolchain','cngstation','evcharge','carwash','mechanic','hardware','bookshop','bakery','sweetshop','dmart','outlet','wholesale','mandi','fishmkt','nightmkt','coworking','callcentre','startup','expo','skymall','cinemaplex']},
- {n:'Industry',t:['goldmine','silvermine','diamondmine','cryptofarm','oilrig','warehouse','sawmill','quarry','brickworks','foodfac','textile','mine','oilwell','brewery','cement','distcentre','steelmill','refinery','chemplant','autofac','electronics','shipyard','pharma','techpark','aircraftfac','robotfac','gigafac','chipfab']},
+ {n:'Skyline',t:['twisttower','terracetower','glasscube','helixtower','skybridge','crowntower','steppyramid','roundtower','bladetower','cantilever','spiretower','lotustower','sailhotel','skygarden','twinarch','stackedtower','obelisk','looptower','supertall']},
+ {n:'Commerce',t:['foodtrucks','nightclub','icecream','florist','toystore','arcade','deptstore','petshop','gym','dayspa','motel','markethall','rowhouses','courtyard','mudhouse','logcabin','ecopods','stilthouse','bazaar','supermarket','hotel','mall','resort','bank','bankhq','carshow','furniture','goldmkt','electromkt','clothmkt','weddinghall','restaurant','fastfood','cafe','dhaba','foodstreet','petrolchain','cngstation','evcharge','carwash','mechanic','hardware','bookshop','bakery','sweetshop','dmart','outlet','wholesale','mandi','fishmkt','nightmkt','coworking','callcentre','startup','expo','skymall','cinemaplex']},
+ {n:'Industry',t:['printfac','solarfac','bottling','papermill','goldmine','silvermine','diamondmine','cryptofarm','oilrig','warehouse','sawmill','quarry','brickworks','foodfac','textile','mine','oilwell','brewery','cement','distcentre','steelmill','refinery','chemplant','autofac','electronics','shipyard','pharma','techpark','aircraftfac','robotfac','gigafac','chipfab']},
  {n:'Farming',t:['greenhouse','vineyard','fishfarm','vertfarm','ricefield','wheatfield','cottonfield','sugarcane','maize','orchard','citrus','teagarden','poultry','dairy','goatfarm','horsefarm','beehives','coldstore','flourmill','ricemill','sugarmill','ginnery','tractor','silos','fertfac','agrires','hydroponic','fishpond','shrimp','windmill','barn','farm']},
- {n:'Power',t:['diesel','wind','solar','coal','biomass','oilp','gasp','geo','hydro','tidal','offwind','csp','nuke','smr','hydrogen','fusion','antimatter','rooftopsol','floatsol','biogas','wave','battery','dam','barrage','floatwind','buoypow','ocurrent','floatnuke']},
- {n:'Water & waste',t:['celltower','bigcelltower','well','pump','wtower','sewage','reservoir','wtreat','desal','compost','scrapyard','landfill','recycle','ewaste','incin','wte','plasmagas','tubewell','filtration','waterATM','raintank','headworks']},
+ {n:'Power',t:['solartree','substation','diesel','wind','solar','coal','biomass','oilp','gasp','geo','hydro','tidal','offwind','csp','nuke','smr','hydrogen','fusion','antimatter','rooftopsol','floatsol','biogas','wave','battery','dam','barrage','floatwind','buoypow','ocurrent','floatnuke']},
+ {n:'Water & waste',t:['recydrop','waterkiosk','celltower','bigcelltower','well','pump','wtower','sewage','reservoir','wtreat','desal','compost','scrapyard','landfill','recycle','ewaste','incin','wte','plasmagas','tubewell','filtration','waterATM','raintank','headworks']},
  {n:'Services',t:['police','fire','cemetery','polhq','cremat','firehq','prison','court','helipad','policebox','postoffice','community','firetower','jobcentre','cctv','graveyard']},
- {n:'Health',t:['clinic','hosp','medctr','childhosp','ambulance','medschool','dentist','pharmacy','eyehosp','maternity','bloodbank','dialysis','cancerctr','trauma','mentalhosp','rehab','vet','fieldhosp','elderhome','orphanage','medcity','genelab']},
- {n:'Education',t:['kinder','library','school','hschool','techcollege','artschool','uni','planetarium','lawschool','scimuseum','lab','datactr','techinst','coaching','itinst','girlscol','cadetcol','langctr','flightsch','nursing','scicity']},
+ {n:'Health',t:['physio','herbal','clinic','hosp','medctr','childhosp','ambulance','medschool','dentist','pharmacy','eyehosp','maternity','bloodbank','dialysis','cancerctr','trauma','mentalhosp','rehab','vet','fieldhosp','elderhome','orphanage','medcity','genelab']},
+ {n:'Education',t:['roboticslab','musicschool','sportsacad','kinder','library','school','hschool','techcollege','artschool','uni','planetarium','lawschool','scimuseum','lab','datactr','techinst','coaching','itinst','girlscol','cadetcol','langctr','flightsch','nursing','scicity']},
  {n:'Safety',t:['guardpost','secfirm','lifeguard','siren','seismic','shelter','floodwall','hazmat','eoc','rescue','reliefcamp','disasterdepot','weatherstn']},
  {n:'Military',t:['milhq','armyacad','intelhq','armsfac','cyberc','radar','bunker','navalb','airbase','missiled','silo','barracks','shield','laser','checkpost','cantonment','ammodepot','trainground','firingrange','tankdepot','artillery','sambase','flakgun','milhosp','paracamp','commandoschool','dronebase','subpen','warmemorial','milmuseum','borderfort','watchtower','nbcshelter','spacecmd']},
  {n:'Government',t:['office','cityhall','taxoffice','archive','coastguard','embassy','foreignmin','parliament','centralbank','stockex','supremect','mint','passport','idoffice','elecom','trafficpol','revenue']},
- {n:'Leisure',t:['bball','playgr','skatepark','football','pool','cinema','ferris','cricket','golf','marina','skislope','waterpark','aquarium','stadium','zoo','casino','arena','amuse','racetrack','dogpark','openair','zipline','minigolf','gokart','icerink','bowling','tennis','hockey','kabaddi','polo','velodrome','sportscx']},
- {n:'Decor',t:['park','garden','grandplaza','flagpole','oaktree','birchtree','neemtree','autumntree','cypresstree','willowtree','fruittree','plaza','statue','palms','flowerbed','fountain','musicfount','benches','streetlamps','hedgemaze','pond','lake','rosegarden','japgarden','mughalgarden','bamboo','pinewood','cherry','topiary','bandstand','clocktower2','gazebo','sculpture','flagplaza','waterfall','allotment']},
- {n:'Culture',t:['gallery','clock','theatre','concert','fort','opera','tvtower','museum','monument','arch','spire','crystal','pyramid','canal','greek','castle','steppyr','arena','deco','lattice','palace','twist','artscouncil','oldcinema','minar','qawwali','craftvillage','libraryhq']},
+ {n:'Leisure',t:['climbing','trampoline','paintball','bmx','drivein','boatlake','volleyball','aquatics','badminton','chesspark','bball','playgr','skatepark','football','pool','cinema','ferris','cricket','golf','marina','skislope','waterpark','aquarium','stadium','zoo','casino','arena','amuse','racetrack','dogpark','openair','zipline','minigolf','gokart','icerink','bowling','tennis','hockey','kabaddi','polo','velodrome','sportscx']},
+ {n:'Decor',t:['flowerarch','koipond','kinetic','park','garden','grandplaza','flagpole','oaktree','birchtree','neemtree','autumntree','cypresstree','willowtree','fruittree','plaza','statue','palms','flowerbed','fountain','musicfount','benches','streetlamps','hedgemaze','pond','lake','rosegarden','japgarden','mughalgarden','bamboo','pinewood','cherry','topiary','bandstand','clocktower2','gazebo','sculpture','flagplaza','waterfall','allotment']},
+ {n:'Culture',t:['lightart','amphitheatre','belltower','pagoda','pavilion','muralwall','gallery','clock','theatre','concert','fort','opera','tvtower','museum','monument','arch','spire','crystal','pyramid','canal','greek','castle','steppyr','arena','deco','lattice','palace','twist','artscouncil','oldcinema','minar','qawwali','craftvillage','libraryhq']},
  {n:'Religion',t:['church','gurdwara','buddhist','synagogue','stupa','cathedral','mosque','mandir','pagoda','imambargah','dargah','madrassa','eidgah','jamimasjid','smallmosque','shivtemple','krishnatemple','dravidian','jaintemple','goldtemple','chapel','orthodox','shinto','zenmon','fire_temple','bahai','interfaith']},
  {n:'Space',t:['observ','satdish','radioarr','missionc','launchpad','satfac','spaceport','marshab','orbsol','astromine','elevator','rocketmus','moonbase','spacetel','satlaunch']}];
 CATS.push(...RM_CATS);
@@ -3894,6 +3958,91 @@ P('elevst',b=>{b.fl('pave',1.96,.02,1.96);for(const x of[-.75,0,.75])for(const z
  b.rbox('darkmetal',1.92,.025,.5,0,.77,.2,.28,0,0).rbox('darkmetal',1.92,.025,.5,0,.77,-.2,-.28,0,0);b.fl('glass',1.8,.12,.01,0,.5,.42);
  b.fl('white',.7,.3,.5,.55,0,.7);b.fl('glass',.6,.18,.01,.55,.06,.951);b.fl('red',.5,.08,.02,.55,.32,.96);b.fl('concrete',.25,.44,.25,-.75,0,.75);
  b.fl('lamp',1.7,.01,.04,0,.74,0)});}
+/* ---------- batch 4: new original buildings ---------- */
+function makeBatch4Protos(){const Q=Math.PI/2,nm=(k,c,r=.8,m=0)=>{if(!MAT[k])MAT[k]=M(c,r,m)};
+ nm('pave','#cfc8b8');nm('terra','#b8643c',.85);nm('mud','#b48a5c',.95);nm('logW','#8a5a32',.9);nm('pinkP','#e9a5b8',.7);nm('mintP','#9fd8c0',.7);nm('neonP','#ff4fd8',.4);
+ if(!MAT.neonC)MAT.neonC=new THREE.MeshStandardMaterial({color:'#38e8ff',emissive:'#38e8ff',emissiveIntensity:2.2});if(!MAT.neonM)MAT.neonM=new THREE.MeshStandardMaterial({color:'#ff4fd8',emissive:'#ff4fd8',emissiveIntensity:2.2});
+ const lot=(b,s,m='pave')=>b.fl(m,s-.04,.02,s-.04);
+ const tree=(b,x,z,s=1)=>{b.cyl('trunk',.02*s,.03*s,.14*s,x,0,z,6);b.sph('leaf',.1*s,x,.2*s,z,1,.9,1,8,6)};
+ const car=(b,x,z,ry,m='red')=>{b.rbox(m,.16,.05,.08,x,.035,z,0,ry,0);b.rbox('darkglass',.09,.035,.07,x,.075,z,0,ry,0)};
+ /* ---- skyline ---- */
+ P('twisttower',b=>{lot(b,1);b.fl('concrete',.7,.06,.7);for(let k=0;k<34;k++){const y=.06+k*.12;b.rbox('fCurtain0',.56,.11,.56,0,y+.055,0,0,k*.045,0);b.rbox('white',.6,.012,.6,0,y+.115,0,0,k*.045,0)}
+  b.cyl('metal',.01,.02,.4,0,4.14,0,6);b.sph('lamp',.02,0,4.55,0)});
+ P('terracetower',b=>{lot(b,2);for(let k=0;k<7;k++){const w=1.8-k*.2,y=k*.42;b.bld('fApt2','roofFlat',w,w,y/FH,y/FH+3.4);b.fl('lawn',w-.02,.02,w-.02,0,y+.41,0);for(const[x,z]of[[w/2-.08,w/2-.08],[-w/2+.08,-w/2+.08],[w/2-.08,-w/2+.08]])tree(b,x,z,.6)}});
+ P('glasscube',b=>{lot(b,1);b.fl('darkglass',.82,.02,.82,0,.02,0);b.bld('fGlass1','roofFlat',.8,.8,0,7);for(const x of[-.4,.4])for(const z of[-.4,.4])b.fl('white',.03,.86,.03,x,0,z);b.fl('white',.84,.03,.84,0,.84,0)});
+ P('helixtower',b=>{lot(b,1);b.cyl('fApt1',.26,.26,3.4,0,0,0,16,true);for(let k=0;k<28;k++){const a=k*.55,y=.2+k*.115;b.rbox('white',.16,.02,.1,Math.cos(a)*.31,y,Math.sin(a)*.31,0,-a,0);b.rbox('glass',.16,.05,.004,Math.cos(a)*.38,y+.03,Math.sin(a)*.38,0,-a+Q,0)}
+  b.cyl('roofFlat',.27,.27,.03,0,3.4,0,16);b.cyl('lawn',.2,.2,.02,0,3.43,0,12)});
+ P('skybridge',b=>{lot(b,2);for(const x of[-.5,.5]){b.bld('fCurtain0','roofFlat',.7,.9,0,34,x,0);b.cyl('metal',.01,.015,.5,x,4.08,0,6)}b.fl('glass',.4,.2,.3,0,2.9,0);b.fl('white',.42,.02,.32,0,2.88,0).fl('white',.42,.02,.32,0,3.1,0);b.fl('glass',.4,.14,.3,0,1.8,0);b.fl('white',.42,.02,.32,0,1.78,0)});
+ P('crowntower',b=>{lot(b,2);b.bld('fShop2','roofFlat',1.7,1.7,0,4);b.bld('fGlass0','roofFlat',1.1,1.1,4,32);for(let k=0;k<8;k++){const a=k*Math.PI/4;b.rbox('crown',.08,.5,.04,Math.cos(a)*.5,4.12,Math.sin(a)*.5,0,-a,0)}b.cyl('crown',.52,.52,.04,0,3.86,0,16,false,true)});
+ P('steppyramid',b=>{lot(b,2);for(let k=0;k<6;k++){const w=1.85-k*.28;b.bld('fApt0','roofFlat',w,w,k*2,k*2+2);b.fl('hedge',w-.02,.03,.06,0,(k*2+2)*FH,w/2-.04)}b.fl('glass',.3,.2,.3,0,1.44,0)});
+ P('roundtower',b=>{lot(b,1);b.cyl('fApt1',.3,.3,2.2,0,0,0,18,true);for(let k=1;k<18;k++)b.cyl('white',.36,.36,.012,0,k*.12,0,18);b.cyl('roofFlat',.31,.31,.03,0,2.2,0,18);b.cyl('metal',.06,.06,.12,0,2.23,0,8)});
+ P('bladetower',b=>{lot(b,1);b.bld('fGlass1','roofFlat',.86,.32,0,28);b.rbox('fGlass1',.86,.6,.32,0,3.6,0,.0,0,0);b.rbox('white',.02,3.9,.34,.44,1.95,0);b.rbox('white',.02,3.9,.34,-.44,1.95,0);b.cyl('metal',.008,.012,.6,.3,3.9,0,6)});
+ P('cantilever',b=>{lot(b,2);b.bld('fOff1','roofFlat',1.2,1,0,6,-.2,-.2);b.bld('fApt2','roofFlat',1.3,.9,6,11,.25,.3);b.bld('fGlass0','roofFlat',1,1,11,16,-.3,.1);b.bld('fOff0','roofFlat',.8,.8,16,20,.35,-.25);b.fl('lawn',.7,.02,.7,.35,2.4,-.25)});
+ /* ---- homes ---- */
+ P('rowhouses',b=>{lot(b,1,'lawn');for(let k=0;k<4;k++){const x=-.36+k*.24,col=['fBrick','fBrick2','fApt0','fBrick'][k];b.bld(col,'roofFlat',.22,.5,0,3,x,-.1);b.gable('slate',col,.22,.5,.12,x,.36,-.1);b.fl('wood',.06,.12,.01,x,0,.155)}b.fl('pave',.96,.01,.12,0,.01,.38)});
+ P('courtyard',b=>{lot(b,1,'sand');for(const[w,d,x,z]of[[.9,.2,0,-.35],[.9,.2,0,.35],[.2,.5,-.35,0],[.2,.5,.35,0]])b.bld('sandst','roofFlat',w,d,0,2,x,z);b.fl('pave',.5,.02,.5);tree(b,0,0,1.1);b.fl('wood',.12,.16,.02,0,0,.46)});
+ P('mudhouse',b=>{lot(b,1,'dirt');b.fl('mud',.55,.26,.45,-.1,0,-.1);b.fl('mud',.6,.04,.5,-.1,.26,-.1);for(const x of[-.3,-.1,.1])b.fl('wood',.02,.02,.56,x,.29,-.1);b.fl('black',.1,.16,.01,-.1,0,.126);b.fl('mud',.04,.14,.5,.4,0,.1).fl('mud',.5,.14,.04,.15,0,.38);b.cyl('terra',.04,.05,.08,.3,0,-.3,8)});
+ P('logcabin',b=>{lot(b,1,'lawn');b.fl('logW',.55,.26,.4);for(let k=0;k<6;k++)b.rbox('trunk',.57,.025,.025,0,.02+k*.045,.2,0,0,0);b.gable('slate','logW',.6,.45,.2,0,.26,0);b.fl('stone',.08,.55,.08,.24,0,-.1);b.fl('wood',.4,.02,.15,0,.06,.28);tree(b,-.35,-.3,1.2);tree(b,.35,.3,.9)});
+ P('ecopods',b=>{lot(b,1,'lawn');for(const[x,z]of[[-.25,-.22],[.25,-.2],[0,.25]]){b.sph('white',.18,x,0,z,1,.8,1,14,8,Math.PI/2);b.sph('lawn',.17,x,.04,z,1,.75,1,12,6,Math.PI/3);b.rbox('solar',.16,.01,.1,x,.16,z+.05,-.5,0,0);b.fl('glass',.1,.1,.01,x,0,z+.17)}});
+ P('stilthouse',b=>{lot(b,1,'dirt');for(const[x,z]of[[-.25,-.2],[.25,.15]]){for(const dx of[-.15,.15])for(const dz of[-.12,.12])b.cyl('trunk',.015,.015,.2,x+dx,0,z+dz,6);b.fl('wood',.38,.02,.32,x,.2,z);b.fl('logW',.32,.18,.26,x,.22,z);b.gable('metalRoof','logW',.36,.3,.12,x,.4,z)}b.rbox('wood',.05,.01,.3,.25,.1,.42,.6,0,0)});
+ /* ---- commerce ---- */
+ P('foodtrucks',b=>{lot(b,1);const cols=['red','yellow','blue','green','white'];for(let k=0;k<5;k++){const a=k*1.256,x=Math.cos(a)*.36,z=Math.sin(a)*.36;b.rbox(cols[k],.2,.12,.1,x,.08,z,0,-a+Q,0);b.rbox('darkglass',.08,.05,.105,x,.11,z,0,-a+Q,0)}
+  for(const[x,z]of[[-.08,0],[.1,.08]]){b.cyl('wood',.07,.07,.02,x,.08,z,10);b.cyl('metal',.01,.01,.08,x,0,z,6)}b.cyl('metal',.006,.006,.3,0,0,0,6);b.cone('awnR',.15,.06,0,.3,0,10)});
+ P('nightclub',b=>{lot(b,1);b.bld('black','roofFlat',.86,.76,0,3);b.fl('neonC',.86,.015,.01,0,.3,.385);b.fl('neonM',.86,.015,.01,0,.25,.385);b.fl('neonM',.5,.1,.01,0,.31,.386);b.fl('red',.2,.15,.02,0,0,.39);for(let k=0;k<3;k++)b.rbox('neonC',.006,.6,.006,-.3+k*.3,.6,0,0,0,(k-1)*.3)});
+ P('icecream',b=>{lot(b,1);b.bld('pinkP','roofFlat',.6,.5,0,2,0,-.1);b.rbox('awnR',.62,.02,.18,0,.22,.2,.35,0,0);b.fl('white',.62,.03,.06,0,.3,.17);b.cone('sand',.06,.16,.3,.36,.2,8);b.sph('pinkP',.06,.3,.38,.2);b.sph('mintP',.05,.3,.45,.2);for(const x of[-.25,0])b.cyl('white',.06,.06,.08,x,0,.35,10)});
+ P('florist',b=>{lot(b,1);b.bld('fShop','roofFlat',.7,.55,0,2,0,-.15);b.rbox('awnG',.72,.02,.16,0,.22,.18,.35,0,0);const fl=['red','yellow','pinkP','white','blue'];for(let k=0;k<5;k++){const x=-.28+k*.14;b.cyl('wood',.04,.035,.06,x,0,.32,8);b.sph(fl[k],.045,x,.08,.32,1,.8,1,8,6)}});
+ P('toystore',b=>{lot(b,1);b.bld('fShop2','roofFlat',.8,.6,0,3,0,-.1);b.fl('yellow',.8,.06,.02,0,.3,.21);for(let k=0;k<4;k++)b.fl(['red','blue','green','yellow'][k],.08,.08,.08,-.3+k*.2,.36,.15);b.sph('logW',.07,.3,.1,.3);b.sph('logW',.045,.3,.2,.3)});
+ P('arcade',b=>{lot(b,1);b.bld('darkglass','roofFlat',.8,.7,0,3);b.fl('neonC',.8,.05,.01,0,.3,.351);for(let k=0;k<5;k++){b.fl('neonM',.06,.14,.01,-.3+k*.15,.06,.352)}b.fl('signY',.4,.1,.02,0,.38,.3)});
+ P('deptstore',b=>{lot(b,2);b.bld('fShop2','roofFlat',1.8,1.5,0,5,0,-.15);b.bld('fGlass0','roofFlat',1.8,1.5,5,10,0,-.15);for(const x of[-.6,0,.6])b.fl('glass',.5,.5,.01,x,0,.61);b.rbox('awnB',1.8,.02,.2,0,.62,.7,.3,0,0);b.fl('signR',.8,.12,.02,0,1.05,.61)});
+ P('petshop',b=>{lot(b,1);b.bld('fShop','roofFlat',.7,.55,0,2,0,-.12);b.rbox('awnY',.72,.02,.16,0,.22,.2,.35,0,0);b.fl('glass',.5,.14,.01,0,.03,.155);b.sph('white',.04,-.2,.04,.3);b.sph('logW',.04,.2,.04,.3)});
+ P('gym',b=>{lot(b,1);b.bld('fGlass1','roofFlat',.86,.7,0,4,0,-.1);b.fl('red',.86,.05,.02,0,.45,.26);for(let k=0;k<4;k++)b.fl('darkmetal',.1,.06,.2,-.3+k*.2,.03,0)});
+ P('dayspa',b=>{lot(b,1,'lawn');b.bld('white','roofFlat',.6,.4,0,2,-.15,-.25);b.fl('pave',.6,.02,.4,.15,0,.2);b.fl('water',.36,.02,.22,.15,.02,.2);for(const[x,z]of[[-.38,.3],[.4,-.3]])tree(b,x,z,.9);b.cyl('stone',.05,.05,.1,-.3,0,.05,8)});
+ P('motel',b=>{lot(b,2,'asphalt');b.bld('fApt0','roofFlat',1.7,.4,0,2,0,-.7);b.bld('fApt0','roofFlat',.4,1.1,0,2,-.7,.05);b.fl('white',1.7,.02,.2,0,.24,-.42);for(let k=0;k<5;k++)car(b,-.2+k*.25,.2,Q,['red','blue','white','yellow','green'][k]);
+  b.cyl('metal',.015,.015,.8,.75,0,.75,6);b.fl('signR',.35,.18,.04,.75,.8,.75);b.fl('lamp',.3,.03,.045,.75,.86,.75)});
+ P('markethall',b=>{lot(b,2);b.fl('fShop',1.8,.3,1.4);for(let k=0;k<10;k++){const a=k/9*Math.PI;b.rbox('metalRoof',1.82,.03,.16,0,.3+Math.sin(a)*.32,Math.cos(a)*.7,-(a-Q)*1,0,0)}b.fl('glass',.8,.25,.01,0,.3,.705);for(let k=0;k<5;k++)b.rbox(['awnR','awnG','awnY','awnB','awnR'][k],.3,.02,.14,-.72+k*.36,.22,.78,.35,0,0)});
+ /* ---- leisure ---- */
+ P('climbing',b=>{lot(b,1,'sand');b.fl('concrete',.7,.9,.12,0,0,-.2);const cols=['red','yellow','blue','green','pinkP'];for(let k=0;k<30;k++)b.sph(cols[k%5],.02,-.3+(k*37%60)/100,.05+(k*53%80)/100,-.135,1,1,.6,6,4);b.fl('darkmetal',.72,.03,.14,0,.9,-.2)});
+ P('trampoline',b=>{lot(b,1);b.bld('fShop2','roofFlat',.9,.4,0,2,0,-.27);for(const[x,z]of[[-.25,.2],[.05,.2],[.32,.2]]){b.cyl('blue',.12,.12,.04,x,0,z,14);b.cyl('black',.1,.1,.005,x,.04,z,14)}});
+ P('paintball',b=>{lot(b,2,'dirt');for(let k=0;k<10;k++){const x=-.7+(k*37%140)/100,z=-.7+(k*61%140)/100;k%3?b.cyl('rust',.06,.06,.15,x,0,z,8):b.fl('wood',.25,.18,.05,x,0,z)}b.fl('logW',.4,.35,.4,-.6,0,-.6);b.fl('logW',.4,.35,.4,.6,0,.6);b.fl('hedge',1.9,.12,.04,0,0,-.95)});
+ P('bmx',b=>{lot(b,2,'lawn');for(let k=0;k<6;k++){const z=-.75+k*.3;b.rbox('dirt',1.6,.12,.18,0,.0,z,0,0,0);b.sph('dirt',.12,(k%2?-.4:.4),.05,z,1,.6,1,8,6)}b.fl('metal',.3,.25,.2,-.8,0,-.8)});
+ P('drivein',b=>{lot(b,3,'asphalt');b.fl('white',2.4,.9,.04,0,.2,-1.3);b.fl('black',2.5,.08,.06,0,.15,-1.3);for(const x of[-1,1])b.fl('darkmetal',.06,1.1,.06,x,0,-1.34);for(let r=0;r<4;r++)for(let c=0;c<7;c++)car(b,-1.1+c*.37,-.5+r*.45,Q,['red','blue','white','yellow','green','black'][(r*7+c)%6]);b.fl('fShop',.4,.25,.3,1.1,0,1.2)});
+ P('boatlake',b=>{lot(b,2,'lawn');b.cyl('water',.85,.85,.02,0,0,0,28);b.cyl('sand',.9,.9,.01,0,0,0,28);for(let k=0;k<4;k++){const a=k*1.6;b.sph(['white','yellow','red','blue'][k],.07,Math.cos(a)*.45,.03,Math.sin(a)*.45,1.6,.6,1,8,6)}b.fl('wood',.3,.03,.12,.8,.02,0);tree(b,-.85,-.85);tree(b,.85,-.85)});
+ P('volleyball',b=>{lot(b,1,'sand');b.fl('white',.8,.004,.01,0,.01,0);for(const x of[-.38,.38])b.cyl('metal',.01,.01,.3,x,0,0,6);b.fl('black',.76,.08,.005,0,.2,0);b.sph('white',.025,.2,.04,.2)});
+ P('aquatics',b=>{lot(b,2);b.fl('fGlass1',1.8,.35,1.6);for(let k=0;k<12;k++){const t=k/11,z=-.8+t*1.6;b.rbox('white',1.9,.03,.16,0,.35+Math.sin(t*Math.PI)*.35,z,0,0,0)}b.fl('water',1.2,.01,.6,0,.02,.95)});
+ P('badminton',b=>{lot(b,1);b.bld('fCivic','metalRoof',.9,.7,0,3);b.gable('metalRoof','fCivic',.9,.7,.12,0,.36,0);b.fl('green',.5,.02,.15,0,0,.42);b.fl('white',.5,.05,.005,0,.02,.42)});
+ P('chesspark',b=>{lot(b,1,'lawn');for(let r=0;r<4;r++)for(let c=0;c<4;c++)b.fl((r+c)%2?'black':'white',.12,.01,.12,-.18+c*.12,0,-.18+r*.12);for(const[x,z]of[[.35,.3],[-.35,.3],[.35,-.3]]){b.cyl('stone',.06,.06,.08,x,0,z,10);b.cyl('stone',.02,.02,.05,x+.09,0,z,6)}b.cyl('white',.02,.025,.07,0,.01,0,8);tree(b,-.38,-.35)});
+ /* ---- culture ---- */
+ P('lightart',b=>{lot(b,1);b.cyl('stone',.3,.32,.05,0,0,0,18);for(let k=0;k<3;k++){const g=new THREE.TorusGeometry(.22-k*.05,.012,6,24);b.geo(k%2?'neonM':'neonC',g,new THREE.Matrix4().compose(new THREE.Vector3(0,.35+k*.08,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(k*.6,k*.9,0)),new THREE.Vector3(1,1,1)))}});
+ P('amphitheatre',b=>{lot(b,2,'lawn');for(let k=0;k<6;k++){const r=.4+k*.1,h=(k+1)*.05;for(let q=0;q<12;q++){const a=Math.PI+(q+.5)/12*Math.PI;b.rbox('stone',r*Math.PI/12*1.08,h,.1,Math.cos(a)*r,h/2,.25+Math.sin(a)*r,0,-a-Math.PI/2,0)}}b.cyl('stone',.3,.3,.04,0,0,.25,20);b.fl('stone',.8,.35,.06,0,0,.7);for(const x of[-.3,-.1,.1,.3])b.cyl('marble',.025,.025,.3,x,.04,.6,8)});
+ P('belltower',b=>{lot(b,1);b.bld('fBrick2','roofFlat',.36,.36,0,14);b.fl('brickRed',.4,.3,.4,0,1.68,0);for(const x of[-.12,.12])b.fl('black',.08,.18,.41,x,1.74,0);b.sph('copper',.06,0,1.8,0);b.cone('slate',.26,.4,0,1.98,0,4);b.cyl('metal',.006,.006,.12,0,2.38,0,6)});
+ P('pagoda',b=>{lot(b,1,'stone');for(let k=0;k<5;k++){const w=.62-k*.09,y=.05+k*.3;b.fl('red',w*.8,.22,w*.8,0,y,0);b.rbox('slate',w+.18,.03,w+.18,0,y+.25,0);for(const s of[-1,1])for(const t of[-1,1])b.rbox('slate',.08,.02,.08,s*(w/2+.1),y+.27,t*(w/2+.1),0,Math.PI/4,0)}b.cyl('gold',.008,.02,.35,0,1.6,0,6)});
+ P('pavilion',b=>{lot(b,1,'lawn');b.fl('pave',.8,.03,.6);b.fl('glass',.7,.3,.5,0,.03,0);for(const x of[-.35,0,.35])for(const z of[-.25,.25])b.fl('white',.02,.3,.02,x,.03,z);b.rbox('white',.86,.025,.66,0,.36,0);b.fl('white',.5,.06,.06,0,.39,0)});
+ P('muralwall',b=>{lot(b,1,'pave');const cols=['red','yellow','blue','green','pinkP','mintP'];for(let k=0;k<6;k++)b.fl(cols[k],.15,.3,.06,-.375+k*.15,0,-.1);b.fl('concrete',.92,.03,.08,0,.3,-.1);for(const x of[-.3,.3])b.fl('wood',.2,.04,.06,x,.04,.25)});
+ /* ---- education and health ---- */
+ P('roboticslab',b=>{lot(b,1);b.bld('fGlass0','roofFlat',.8,.6,0,3,0,-.1);b.cyl('metal',.1,.1,.1,.2,.36,-.1,10);b.rbox('yellow',.03,.15,.03,.2,.5,-.1,0,0,.6);b.sph('yellow',.03,.24,.57,-.1);b.fl('blue',.3,.06,.02,0,.25,.21)});
+ P('musicschool',b=>{lot(b,1,'lawn');b.bld('fCivic','roofFlat',.8,.5,0,3,0,-.15);b.cyl('white',.12,.12,.02,.25,.36,-.15,14);for(let k=0;k<5;k++)b.fl('black',.02,.04+k*.02,.01,-.1+k*.05,.06,.105)});
+ P('sportsacad',b=>{lot(b,2,'lawn');b.fl('pitch',1.1,.01,.7,.3,0,.3);b.cyl('rust',.95,.95,.01,0,.005,0,24,false,true);b.bld('fCivic','roofFlat',.6,.4,0,3,-.6,-.65);b.fl('white',1.1,.01,.01,.3,.012,.3);for(const x of[-.25,.85])b.fl('white',.02,.1,.18,x,0,.3)});
+ P('physio',b=>{lot(b,1,'lawn');b.bld('fHosp','roofFlat',.7,.5,0,2,0,-.15);b.fl('green',.12,.12,.02,0,.28,.11);b.fl('white',.04,.12,.021,0,.28,.11).fl('white',.12,.04,.021,0,.32,.11);b.fl('glass',.4,.12,.01,0,.02,.105)});
+ P('herbal',b=>{lot(b,1,'lawn');b.bld('sandst','roofFlat',.5,.4,0,2,-.18,-.2);for(let r=0;r<3;r++)b.fl('leafD',.6,.04,.06,.1,0,.1+r*.12);b.fl('green',.12,.1,.02,-.18,.26,.01);b.cyl('terra',.05,.04,.06,.35,0,-.3,8)});
+ /* ---- utilities and transport ---- */
+ P('recydrop',b=>{lot(b,1);const cols=['green','blue','yellow','red'];for(let k=0;k<4;k++){b.fl(cols[k],.16,.18,.16,-.3+k*.2,0,0);b.fl('black',.08,.005,.02,-.3+k*.2,.18,.06)}b.fl('metal',.9,.02,.3,0,.3,0);for(const x of[-.44,.44])b.fl('metal',.02,.3,.02,x,0,.14)});
+ P('waterkiosk',b=>{lot(b,1);b.fl('blue',.3,.3,.25);b.fl('white',.3,.06,.26,0,.3,0);b.cyl('metal',.01,.01,.06,0,.12,.13,6);b.cyl('tank',.14,.14,.25,.2,.3,-.15,12)});
+ P('substation',b=>{lot(b,1,'sand');b.fl('metal',.9,.12,.01,0,0,.45).fl('metal',.9,.12,.01,0,0,-.45).fl('metal',.01,.12,.9,.45,0,0).fl('metal',.01,.12,.9,-.45,0,0);
+  for(const x of[-.2,.2]){b.fl('darkmetal',.22,.2,.16,x,0,-.15);for(let k=0;k<3;k++)b.cyl('white',.015,.015,.08,x-.06+k*.06,.2,-.15,6)}for(const x of[-.3,0,.3])b.fl('metal',.02,.35,.02,x,0,.2);b.fl('metal',.64,.02,.02,0,.35,.2);b.fl('concrete',.25,.2,.2,.25,0,.25)});
+ P('solartree',b=>{lot(b,1,'lawn');b.cyl('metal',.025,.035,.5,0,0,0,8);for(let k=0;k<6;k++){const a=k*1.047;b.rbox('metal',.2,.01,.01,Math.cos(a)*.1,.45+k*.02,Math.sin(a)*.1,0,-a,.4);b.rbox('solar',.16,.01,.12,Math.cos(a)*.22,.5+k*.02,Math.sin(a)*.22,0,-a,0)}b.cyl('wood',.12,.12,.02,0,.06,0,10)});
+ P('scooterhub',b=>{lot(b,1);b.fl('green',.7,.01,.4);for(let k=0;k<7;k++){const x=-.3+k*.1;b.fl('black',.015,.01,.12,x,.02,0);b.cyl('metal',.004,.004,.1,x,.02,.05,4)}b.fl('metal',.06,.25,.06,.4,0,-.3);b.fl('signB',.1,.08,.02,.4,.25,-.27)});
+ P('airshipdock',b=>{lot(b,2);b.cyl('metal',.05,.08,1.5,0,0,0,10);b.cyl('red',.08,.08,.06,0,1.5,0,10);for(let k=0;k<4;k++){const a=k*Q+.78;b.rbox('metal',.02,1.4,.02,Math.cos(a)*.3,.7,Math.sin(a)*.3,Math.sin(a)*.2,0,-Math.cos(a)*.2)}
+  b.sph('white',.22,.85,1.45,0,4,1,1,16,10);b.fl('darkmetal',.3,.06,.1,.85,1.2,0);b.fl('fShop2',.7,.3,.5,-.5,0,.55)});
+ /* ---- industry ---- */
+ P('printfac',b=>{lot(b,2);b.bld('fFact2','roofFlat',1.6,1.1,0,4,0,-.3);for(let k=0;k<4;k++)b.fl('solar',.3,.01,.25,-.55+k*.37,.49,-.3);b.fl('white',.6,.2,.4,.55,0,.65);b.fl('blue',.4,.06,.02,-.4,.35,.26)});
+ P('solarfac',b=>{lot(b,2);b.bld('fFact','metalRoof',1.7,1.1,0,4,0,-.3);for(let r=0;r<3;r++)for(let c=0;c<5;c++)b.rbox('solar',.25,.01,.16,-.66+c*.33,.5,-.62+r*.32,-.3,0,0);for(let k=0;k<4;k++)b.rbox('solar',.25,.01,.16,-.5+k*.33,.08,.65,-.4,0,0)});
+ P('bottling',b=>{lot(b,2);b.bld('fFact2','roofFlat',1.2,1,0,4,-.3,-.3);for(let k=0;k<3;k++)b.cyl('tank',.15,.15,.6,.65,0,-.6+k*.35,12);b.fl('blue',.5,.15,.3,-.3,0,.65);for(let k=0;k<6;k++)b.cyl('glass',.02,.02,.08,-.5+k*.08,.15,.65,6)});
+ P('papermill',b=>{lot(b,2);b.bld('fFact','metalRoof',1.3,.9,0,4,-.2,-.4);b.cyl('concrete',.08,.1,1.3,.65,0,-.65,10);b.emit(.65,1.35,-.65);for(let k=0;k<6;k++)b.cyl('trunk',.04,.04,.6,-.6+k*.1,.04,.6,6)});
+ /* ---- decor ---- */
+ P('flowerarch',b=>{lot(b,1,'lawn');const g=new THREE.TorusGeometry(.25,.015,6,16,Math.PI);b.geo('metal',g,new THREE.Matrix4().makeTranslation(0,.2,0));for(const x of[-.25,.25])b.cyl('metal',.015,.015,.2,x,0,0,6);for(let k=0;k<9;k++){const a=k/8*Math.PI;b.sph(k%2?'red':'pinkP',.035,Math.cos(a)*.25,.2+Math.sin(a)*.25,0,1,1,1,6,4)}b.fl('pave',.2,.01,.9)});
+ P('koipond',b=>{lot(b,1,'lawn');b.cyl('stone',.4,.42,.03,0,0,0,18);b.cyl('water',.36,.36,.02,0,.02,0,18);for(let k=0;k<5;k++)b.rbox(k%2?'yellow':'red',.05,.01,.02,Math.cos(k)*.2,.035,Math.sin(k)*.2,0,k,0);b.cyl('green',.05,.05,.005,.15,.04,-.15,8);b.rbox('red',.08,.02,.4,0,.08,0,0,0,0);tree(b,.4,.4,.9)});
+ P('kinetic',b=>{lot(b,1,'pave');b.cyl('stone',.12,.14,.06,0,0,0,10);b.cyl('metal',.015,.02,.6,0,.06,0,6);for(let k=0;k<6;k++){const a=k*1.047;b.rbox('metal',.3,.015,.06,Math.cos(a)*.15,.4+k*.05,Math.sin(a)*.15,.3,-a,0)}});
+}
 /* ---------- sky, light, post ---------- */
 const sky=new Sky();sky.scale.setScalar(800);scene.add(sky);const SU=sky.material.uniforms;SU.turbidity.value=4;SU.rayleigh.value=1.4;SU.mieCoefficient.value=.004;SU.mieDirectionalG.value=.82;
 const envScene=new THREE.Scene(),sky2=new THREE.Mesh(sky.geometry,sky.material);sky2.scale.setScalar(50);envScene.add(sky2);
@@ -4371,7 +4520,7 @@ function render3d(dt){updCam(dt);if(dirty){syncWorld(false);dirty=false}
  const ps=renderer.getPixelRatio()*H/(2*Math.tan(camera.fov*Math.PI/360));smoke.mat.uniforms.uScale.value=ps;flames.mat.uniforms.uScale.value=ps;
  shadowTick();if(composer)composer.render();else renderer.render(scene,camera)}
 function focus(i){CAM.gx=i%N+.5;CAM.gz=(i/N|0)+.5}
-function initEngine(){initMats();ICO=lumpy();makeProtos();makeProtos2();makeRoadProtos();makeCrimeProtos();makeWorldProtos();makeTransportProtos();makeMoreProtos();makeExpansion2Protos();makeExpansion3Protos();makeSkylineProtos();makeRealProtos();makeWaterProtos();makeStationProtos();smoke=new PS(2500,false);flames=new PS(1500,true);setupGfx()}
+function initEngine(){initMats();ICO=lumpy();makeProtos();makeProtos2();makeRoadProtos();makeCrimeProtos();makeWorldProtos();makeTransportProtos();makeMoreProtos();makeExpansion2Protos();makeExpansion3Protos();makeSkylineProtos();makeRealProtos();makeWaterProtos();makeStationProtos();makeBatch4Protos();smoke=new PS(2500,false);flames=new PS(1500,true);setupGfx()}
 
 initEngine();
 /* ---------- planes ---------- */
