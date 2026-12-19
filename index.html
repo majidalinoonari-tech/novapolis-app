@@ -874,6 +874,8 @@ for(const d of D)if(d&&d.cov=='waste'&&d.pol)d.pol=d.key=='landfill'?8:d.key=='s
  ['cryptofarm','Crypto mining farm','indus',14,60000,2,{use:250,jc:15,crypto:.02},'Racks of computers mining coins. Uses 250 MW: no power, no coins.'],
  ['grandplaza','Grand plaza','fun',6,25000,3,{r:14,cov:'park',appr:.4,tour:.6},'A 3×3 square with fountains, gardens and a ring of national flags.'],
  ['flagpole','Flag pole','fun',1,300,1,{r:3,cov:'park',lit:1},'A tall flag pole. Tap it and choose Change flag to fly any country.'],
+ ['monost','Monorail station','rail',22,30000,2,{r:18,cov:'transit',use:8,needRail:1,tour:.3},'A raised glass station on stilts. Monorail trains stop here. Must touch the monorail track. 2×2.'],
+ ['elevst','Elevated rail station','rail',12,22000,2,{r:18,cov:'transit',use:8,needRail:1},'A station on columns beside an elevated line. Metro trains stop here. Must touch the track. 2×2.'],
 ].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc}));
 for(const d of D)if(d&&['satdish','tvtower','datactr','cyberc'].includes(d.key)&&!d.cov2){d.cov2='net'}
 // trees clean the air around them
@@ -916,15 +918,16 @@ const RTYPES=[
  {k:'cyclest',name:'Cycle street',cap:.7,lv:5,cost:20,desc:'Green bike lanes, few cars. Calm and healthy.'},
  {k:'mountain',name:'Mountain road',cap:.9,lv:2,cost:6,desc:'A narrow two-lane road for hills and villages.'},
  {k:'concst',name:'Concrete colony street',cap:1,lv:1,cost:9,desc:'A plain concrete street like in many South Asian towns and housing colonies.'},
- {k:'galli',name:'Narrow lane (galli)',cap:.4,lv:1,cost:5,desc:'A tight paved lane between houses, like an old bazaar quarter. Bikes and rickshaws only.'}];
+ {k:'galli',name:'Narrow lane (galli)',cap:.4,lv:1,cost:5,desc:'A tight paved lane between houses, like an old bazaar quarter. Bikes and rickshaws only.'},
+ {k:'plazard',name:'Plaza road',cap:.7,lv:5,cost:45,desc:'A slow shared street of patterned stone with benches, flower tubs and old lamps. Cars go slowly. Raises land value next to it.'}];
 D.forEach(d=>{if(d&&d.cat)TOOLS[d.key]={type:['road','line','rail'].includes(d.key)?d.key:'bld',id:d.id,name:d.name,cost:d.cost,lv:d.lv||1,near:d.near,needRail:d.needRail,desc:d.desc,sz:d.sz||1,onWater:d.onw}});
 RTYPES.forEach((r,n)=>{TOOLS[r.k]={type:'road',id:1,rt:n,name:r.name,cost:r.cost,lv:r.lv,desc:r.desc,sz:1}});
 const CATS=[{n:'Inspect',t:['inspect']},
  {n:'Bulldoze',t:['doze','dozezone','dozetree','dozeroad']},
  {n:'Terrain',t:['buyland','raise','lower','flatten','dig','plant','sand','grass']},
- {n:'Roads',t:['road','roadtun','streetlight','towerlight','roadsign','avenue','highway','oneway','dirt','pedway','cobble','asian','boulevard','country','busway','tramst','motorway','parkway','cyclest','mountain','concst','galli','tollplaza','roadmaint','trafficc','restarea','truckstop','flyover','roundabout','interchange','footbridge','underpass','busbay','weighbridge','parkinglot','multistorey']},
+ {n:'Roads',t:['road','roadtun','streetlight','towerlight','roadsign','avenue','highway','oneway','dirt','pedway','cobble','asian','boulevard','country','busway','tramst','motorway','parkway','cyclest','mountain','concst','galli','plazard','tollplaza','roadmaint','trafficc','restarea','truckstop','flyover','roundabout','interchange','footbridge','underpass','busbay','weighbridge','parkinglot','multistorey']},
  {n:'Transport',t:['line','bus','busstop','tramstop','busdepot','busterm','tramdepot','taxidepot','truckdepot','parking','petrol','ferry','heliport','cargo','harbor','airport','bikeshare','parkride','watertaxi','cablecar','regairport','cruiseterm','contport','cargoair','dronehub','hyperloop','rickshaw','brtstation','lorryadda','seaplane','helitaxi','lighthouse']},
- {n:'Rail',t:['rail','railsign','hsr','freight','elevrail','monorail','subway','subdoze','station','centralst','hsrst','freightyard','oilterm','raildepot','metro','metrodepot','railhalt','funicular','grainrail','coalrail','locoworks','intermodal','maglevst']},
+ {n:'Rail',t:['rail','railsign','hsr','freight','elevrail','monorail','subway','subdoze','station','centralst','hsrst','freightyard','oilterm','raildepot','metro','monost','elevst','metrodepot','railhalt','funicular','grainrail','coalrail','locoworks','intermodal','maglevst']},
  {n:'Underground',t:['ugpower','ugwater','ugsewer','uggas','ugfibre','utiltunnel','ugdoze','subway','subdoze','metro','ugsubst','ugreservoir','ugwaste','ugparking','ugmall','ugbunker']},
  {n:'Zones',t:['res','com','ind','farm','hres','hcom','office','slum','villa','gated','cottage','townhouse','aptblock','bizpark','studenthall','officetower','towerblock','megatower','bungalow','poolvilla','farmhouse','duplex','midrise','condotower']},
  {n:'Skyline',t:['spiretower','lotustower','sailhotel','skygarden','twinarch','stackedtower','obelisk','looptower','supertall']},
@@ -1057,8 +1060,9 @@ function calcPol(){pol.fill(0);
  for(let i=0;i<NN;i++){const d=D[kind[i]],r=terr[i]==3&&!kind[i]?2:d&&d.oxy&&!isPart(i)?5:0;if(!r)continue;const x=i%N,y=i/N|0,amt=r==2?5:12;
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const dd=Math.hypot(dx,dy);if(dd<=r)clean[ny*N+nx]+=amt*(1-dd/(r+1))}}
  for(let i=0;i<NN;i++)pol[i]=clamp(pol[i]-COV.park[i]*18-(terr[i]==3?8:0)-Math.min(40,clean[i]),0,100)}
+function plazaNear(i){const x=i%N,y=i/N|0;for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<N&&ny<N){const j=ny*N+nx;if(kind[j]==1&&rtype[j]==18)return true}}return false}
 function calcLv(){const rcf=recCrimeF();for(let i=0;i<NN;i++){let c=0;if(zone[i]&&lvl[i]&&ZB[zone[i]]<3)c=(12+lvl[i]*12+(zone[i]>3&&zone[i]<9?8:0)+(50-lv[i])*.25)*(zone[i]==8?1.6:zone[i]==10?.4:zone[i]==9?.7:1);crime[i]=clamp(c*(1+polEff('crimeM'))*rcf-COV.police[i]*60,0,100);
- lv[i]=terr[i]==1?0:clamp(20+nearW[i]*14+el[i]*3+COV.park[i]*26+COV.police[i]*6+COV.health[i]*7+COV.edu[i]*9+COV.transit[i]*6+COV.culture[i]*12+(rd[i]<=3?6:0)+(terr[i]==3?4:0)-pol[i]*.7-crime[i]*.25-trash[i]*.25-(zone[i]==8?14:0)+(zone[i]==9?8:zone[i]==10?5:0),0,100)}}
+ lv[i]=terr[i]==1?0:clamp(20+nearW[i]*14+el[i]*3+COV.park[i]*26+COV.police[i]*6+COV.health[i]*7+COV.edu[i]*9+COV.transit[i]*6+COV.culture[i]*12+(rd[i]<=3?6:0)+(terr[i]==3?4:0)+(plazaNear(i)?8:0)-pol[i]*.7-crime[i]*.25-trash[i]*.25-(zone[i]==8?14:0)+(zone[i]==9?8:zone[i]==10?5:0),0,100)}}
 function stats(){let p=0,jc=0,ji=0,rt=0,rn=0,l2=0,l3=0;for(let i=0;i<NN;i++){const z=zone[i],L=lvl[i];if(!z||!L||kind[i])continue;if(L==2)l2++;else if(L==3)l3++;const y=YIELD[z][L]*(pow[i]?1:.5),B=ZB[z];if(B==1){p+=y;rn++;if(COV.transit[i]>0)rt++}else if(B==2)jc+=y;else ji+=y}
  for(const d of XD){const n=CNT[d.id];if(n){p+=(d.pop||0)*n;jc+=(d.jc||0)*n;ji+=(d.ji||0)*n}}
  ST.pop=Math.round(p);ST.jc=Math.round(jc);ST.ji=Math.round(ji);ST.tshare=rn?rt/rn:0;ST.lv2=l2;ST.lv3=l3;ST.clean=cnt('wind')*60+cnt('solar')*260;const t=G.tax-9,link=ST.edge>=0;
@@ -1467,7 +1471,7 @@ function trainWants(){const rg=railGroups(),L=rg.g.map(a=>a.length),c=cnt;
  const coal=Math.min(Math.round(L[0]/10),c('coal')+c('steelmill'));
  const mix=Math.min(Math.round(L[0]/10),c('raildepot'));
  const hsr=L[1]>4?Math.min(Math.round(L[1]/6),c('hsrst')*3+c('centralst')):0;
- const mt=c('metro')+c('metrodepot')*3,metro=L[2]>3?Math.min(Math.round(L[2]/5),mt):0,mono=L[3]>3?Math.min(Math.round(L[3]/5),mt):0,sub=rg.sub.length>3?Math.min(Math.round(rg.sub.length/5),mt):0;
+ const mt=c('metro')+c('monost')+c('elevst')+c('metrodepot')*3,metro=L[2]>3?Math.min(Math.round(L[2]/5),mt):0,mono=L[3]>3?Math.min(Math.round(L[3]/5),mt):0,sub=rg.sub.length>3?Math.min(Math.round(rg.sub.length/5),mt):0;
  return{pax,cont,oil,coal,mix,hsr,metro,mono,sub}}
 const TG={pax:0,cont:0,oil:0,coal:0,mix:0,hsr:1,metro:2,mono:3,sub:9};
 let trainT=0;
@@ -1479,11 +1483,11 @@ function trainTick(dt){const rg=railGroups();if((trainT-=dt)<=0){trainT=1500;con
  const sp=speed?dt/1000*[0,.9,1.4,2][speed]:0;
  for(const c of trains){const okT=j=>c.g==9?subA[j]:isRail(j);if(!okT(c.a)||!okT(c.b)){c.dead=1;continue}
   if(c.wait>0){c.wait-=speed?dt:0;continue}c.t+=sp*c.s;
-  while(c.t>=1){c.t-=1;const n=nextR(c.b,c.a,c.g);if(n<0){c.dead=1;break}c.h.push(c.a);if(c.h.length>c.n*.45+3)c.h.shift();c.a=c.b;c.b=n;
+  while(c.t>=1){c.t-=1;const n=c.nx!=null&&c.nx>=0&&okT(c.nx)?c.nx:nextR(c.b,c.a,c.g);if(n<0){c.dead=1;break}c.h.push(c.a);if(c.h.length>c.n*.45+3)c.h.shift();c.a=c.b;c.b=n;c.nx=nextR(n,c.a,c.g);
    if((c.ty=='pax'||c.ty=='metro'||c.ty=='sub'||c.ty=='mono'||c.ty=='hsr')&&nearStation(n,c.ty)){c.wait=c.ty=='hsr'?1800:1200}}}
  trains=trains.filter(c=>!c.dead)}
 function nearStation(i,ty){const x=i%N,y=i/N|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const k=kind[anc(ny*N+nx)];
-  if(ty=='hsr'?k==K.hsrst:ty=='pax'?(k==K.station||k==K.centralst):k==K.metro)return true}return false}
+  if(ty=='hsr'?k==K.hsrst:ty=='pax'?(k==K.station||k==K.centralst):(k==K.metro||k==K.monost||k==K.elevst))return true}return false}
 function drawTrains(){if(subMesh)subMesh.visible=subVis();const sv=subVis();
  for(const tn of trains){if(tn.g==9&&!sv)continue;const set=TCARS[tn.ty]||TCARS.pax,gap=tn.ty=='tram'?.32:.4;
   for(let w=0;w<tn.n;w++){const[x,z]=pathPt(tn,tn.t-w*gap),[x2,z2]=pathPt(tn,tn.t-w*gap+.05);const ti=clamp(z|0,0,N-1)*N+clamp(x|0,0,N-1);
@@ -1498,7 +1502,7 @@ function tramTick(dt){if((tramT-=dt)<=0){tramT=1500;const ts=ST.roads.filter(i=>
   for(let k=0;trams.length<want&&k<6;k++){const a=ts[R()*ts.length|0],b=nextTram(a,-1);if(b>=0)trams.push({a,b,t:0,s:1.2,h:[],n:2})}if(trams.length>want)trams.length=want}
  const sp=speed?dt/1000*[0,.9,1.4,2][speed]:0;
  for(const c of trams){if(kind[c.a]!=1||kind[c.b]!=1||rtype[c.b]!=11){c.dead=1;continue}if(c.wait>0){c.wait-=speed?dt:0;continue}c.t+=sp*c.s;
-  while(c.t>=1){c.t-=1;const n=nextTram(c.b,c.a);if(n<0){c.dead=1;break}c.h.push(c.a);if(c.h.length>4)c.h.shift();c.a=c.b;c.b=n;if(stopA[n]==2)c.wait=1400}}
+  while(c.t>=1){c.t-=1;const n=c.nx!=null&&c.nx>=0&&kind[c.nx]==1?c.nx:nextTram(c.b,c.a);if(n<0){c.dead=1;break}c.h.push(c.a);if(c.h.length>4)c.h.shift();c.a=c.b;c.b=n;c.nx=nextTram(n,c.a);if(stopA[n]==2)c.wait=1400}}
  trams=trams.filter(c=>!c.dead)}
 function drawTrams(){for(const c of trams)for(let w=0;w<c.n;w++){const[x,z]=pathPt(c,c.t-w*.32),[x2,z2]=pathPt(c,c.t-w*.32+.05),dx=x2-x,dz=z2-z,l=Math.hypot(dx,dz)||1,ox=dz/l*.06,oz=-dx/l*.06;
   const y=gy(x,z)+.006;DUM.position.set(x-ox,y,z-oz);DUM.scale.set(1,1,1);DUM.lookAt(x2-ox,y,z2-oz);DUM.updateMatrix();c.rs??=R()*1e6|0;imPushM(rmTrain('tram',c.rs),DUM.matrix.clone())}}
@@ -2908,6 +2912,7 @@ function roadProps(i,x,z){const rt=rtype[i]||0,m=nmask(i,1),n=(m&1)+(m>>1&1)+(m>
  if(!straight)return;
  const along=Hs?0:Q;
  if(rt==0||rt==3){if((x+z)%2==0)sideLamp(.4,(h>>3)&1?1:-1);else if(h%3==0){const s=(h>>5)&1?1:-1;Hs?tree(cx,cz+s*.43):tree(cx+s*.43,cz)}}
+ else if(rt==18){const s=(h>>3)&1?1:-1,k=(x+z)%3;if(k==0)sideLamp(.4,s,'lampOld');else if(k==1)Hs?put('bench',cx,cz+s*.41,s>0?Math.PI:0):put('bench',cx+s*.41,cz,s>0?-Q:Q);else Hs?put('planter',cx,cz-s*.42,0,.9):put('planter',cx-s*.42,cz,0,.9)}
  else if(rt==1){if((x+z)%2==0)put('lamp2',cx,cz,along);else put('planter',cx,cz,0,1.1);
   if(h%2==0)sideLamp(.45,(h>>4)&1?1:-1)}
  else if(rt==2||rt==12){put('jersey',cx,cz,along);if((x+z)%3==0)put('lamp2',cx,cz,along,1.2);
@@ -3697,6 +3702,8 @@ function railModelReady(p){const g=p.geo.clone();g.computeBoundingBox();const b=
 function railTrack3d(i,x,z){if(!rail3d)return;const rt=railRT(i);if(!RSTY[rt].m3d)return;let m=nmask(i,RAIL);if(!m)m=3;
  const cx=x+.5,cz=z+.5,Q=Math.PI/2,w=terr[i]==1;
  const seg=(dx,dz)=>{const px=cx+dx*.25,pz=cz+dz*.25;imPush('railM',px,(w?DECK:Math.max(0,hAt(px,pz)))+.008,pz,dx?Q:0)};
+ if(isBend(m)){const ax=m&1?1:-1,az=m&4?1:-1,kx=cx+ax*.5,kz=cz+az*.5,a0=Math.atan2(-az*.5,0),a1=Math.atan2(0,-ax*.5);let d=a1-a0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;
+  for(let s=0;s<6;s++){const a=a0+d*(s+.5)/6,px=kx+Math.cos(a)*.5,pz=kz+Math.sin(a)*.5,tx=-Math.sin(a)*Math.sign(d),tz=Math.cos(a)*Math.sign(d);DUM.position.set(px,(w?DECK:Math.max(0,hAt(px,pz)))+.008,pz);DUM.rotation.set(0,Math.atan2(tx,tz),0);DUM.scale.set(1,1,.29);DUM.updateMatrix();imPushM('railM',DUM.matrix.clone())}return}
  if(m&1)seg(1,0);if(m&2)seg(-1,0);if(m&4)seg(0,1);if(m&8)seg(0,-1)}
 if(rmAtlas)rmNeed(RM_RAIL,1);
 // army, air and sea models come out of their bases, rail pieces are the real track, so they are not offered as loose pieces;
@@ -3873,6 +3880,20 @@ function updFlags(){for(const m of flagMeshes){scene.remove(m);m.material.dispos
   if(d.key=='flagpole'){const cx=X+.5,cz=Z+.5;put(F[i]||mine||'PK',cx,Math.max(0,hAt(cx,cz))+.8,cz,((G.rot&&G.rot[i])||0)*Math.PI/2+.4)}
   else if(d.key=='grandplaza'){const cx=X-.5,cz=Z-.5,y=Math.max(0,hAt(cx,cz));const set=[mine||'PK',...FLAGS.map(f=>f[0]).filter(c=>c!=mine&&c!='PK')];for(let k=0;k<8;k++){const a=k*.785;put(set[k],cx+Math.cos(a)*.75,y+.56,cz+Math.sin(a)*.75,-a+.6)}}}}
 function nextFlag(i){const F=G.flags||(G.flags={}),cur=F[i]||myFlagCode()||'PK',n=FLAGS.findIndex(f=>f[0]==cur);F[i]=FLAGS[(n+1)%FLAGS.length][0];updFlags();return FLAGS[(n+1)%FLAGS.length][1]}
+/* stations on stilts for the monorail and the elevated line */
+function makeStationProtos(){if(!MAT.pave)MAT.pave=M('#cfc8b8',.8,0);
+P('monost',b=>{b.fl('pave',1.96,.02,1.96);for(const x of[-.7,.7])for(const z of[-.45,.45])b.cyl('concrete',.07,.08,.6,x,0,z,12);
+ b.fl('concrete',1.9,.07,1.1,0,.58,0);b.fl('yellow',1.9,.005,.04,0,.65,.53);b.fl('yellow',1.9,.005,.04,0,.65,-.53);
+ b.fl('glass',1.5,.24,.8,0,.65,0);for(const x of[-.75,-.25,.25,.75])b.fl('white',.03,.26,.03,x,.65,.4).fl('white',.03,.26,.03,x,.65,-.4);
+ b.sph('white',.95,0,.88,0,1,.17,.62,20,6,Math.PI/2);b.fl('lamp',1.6,.01,.05,0,.885,0);
+ b.fl('concrete',.36,.62,.36,.78,0,.78);b.fl('glass',.3,.5,.02,.78,.04,.6);b.fl('blue',.5,.1,.02,0,.95,.56);b.fl('white',.3,.04,.021,0,.98,.56);
+ b.fl('glass',.16,.62,.4,-.85,0,.75).fl('metal',.18,.02,.42,-.85,.62,.75)});
+P('elevst',b=>{b.fl('pave',1.96,.02,1.96);for(const x of[-.75,0,.75])for(const z of[-.35,.35])b.fl('concrete',.12,.4,.12,x,0,z);
+ b.fl('concrete',1.9,.06,.9,0,.4,0);b.fl('yellow',1.9,.005,.03,0,.46,.43).fl('yellow',1.9,.005,.03,0,.46,-.43);
+ for(const x of[-.8,-.4,0,.4,.8]){b.fl('darkmetal',.03,.28,.03,x,.46,.38).fl('darkmetal',.03,.28,.03,x,.46,-.38)}
+ b.rbox('darkmetal',1.92,.025,.5,0,.77,.2,.28,0,0).rbox('darkmetal',1.92,.025,.5,0,.77,-.2,-.28,0,0);b.fl('glass',1.8,.12,.01,0,.5,.42);
+ b.fl('white',.7,.3,.5,.55,0,.7);b.fl('glass',.6,.18,.01,.55,.06,.951);b.fl('red',.5,.08,.02,.55,.32,.96);b.fl('concrete',.25,.44,.25,-.75,0,.75);
+ b.fl('lamp',1.7,.01,.04,0,.74,0)});}
 /* ---------- sky, light, post ---------- */
 const sky=new Sky();sky.scale.setScalar(800);scene.add(sky);const SU=sky.material.uniforms;SU.turbidity.value=4;SU.rayleigh.value=1.4;SU.mieCoefficient.value=.004;SU.mieDirectionalG.value=.82;
 const envScene=new THREE.Scene(),sky2=new THREE.Mesh(sky.geometry,sky.material);sky2.scale.setScalar(50);envScene.add(sky2);
@@ -3962,6 +3983,20 @@ function evCheck(list,ok){const T=TOOLS[tool],okS=new Set(ok);
   const endA=list[0],endB=list[list.length-1],before=n,after=list.length-1-n,contA=NB.some(([dx,dy])=>{const j=endA+dx+dy*N;return j>=0&&j<NN&&evc(j)==T.ev}),contB=NB.some(([dx,dy])=>{const j=endB+dx+dy*N;return j>=0&&j<NN&&evc(j)==T.ev});
   if((before<EVR&&!contA)||(after<EVR&&!contB)){why=`The ${T.ev>0?'flyover':'underpass'} needs ${EVR} tiles of ramp before and after the road it crosses.`;return false}}
  return true}
+
+/* ---------- rounded bends: a corner tile is drawn as a quarter circle, and cars and trains follow it ---------- */
+const isBend=m=>m==5||m==6||m==9||m==10;
+/* draws a bend cell (mask m, size S) by bending the straight east-west cell drawn by straight(ctx) round the inner corner */
+function bendCell(y,S,m,straight){const t=mkC(S,S),tc=t.getContext('2d');straight(tc);const src=tc.getImageData(0,0,S,S).data,out=y.createImageData(S,S),o=out.data,h=S/2,fx=!(m&1),fy=!(m&4);
+ for(let py=0;py<S;py++)for(let px=0;px<S;px++){const qx=fx?S-1-px:px,qy=fy?S-1-py:py,dx=S-(qx+.5),dy=S-(qy+.5),r=Math.hypot(dx,dy),th=Math.atan2(dx,dy);
+  const ly=Math.floor(h-(r-h)),far=ly<0||ly>=S,sx=far?px:clamp(Math.floor(th/(Math.PI/2)*S),0,S-1),bd=Math.max(1,S>>4),sy=far?(ly<0?(py+px)%bd:S-1-(py+px)%bd):ly,si=(clamp(sy,0,S-1)*S+sx)*4,di=(py*S+px)*4;o[di]=src[si];o[di+1]=src[si+1];o[di+2]=src[si+2];o[di+3]=src[si+3]}
+ y.putImageData(out,0,0)}
+/* point u (0..1) along the bend of tile t entered from tile p and left to tile q; null when p, t, q are in a line */
+function arcPos(p,t,q,u){const tx=t%N,tz=t/N|0,ax=p%N-tx,az=(p/N|0)-tz,bx=q%N-tx,bz=(q/N|0)-tz;if(ax*bx+az*bz!==0||Math.abs(ax)+Math.abs(az)!=1||Math.abs(bx)+Math.abs(bz)!=1)return null;
+ const kx=tx+.5+(ax+bx)*.5,kz=tz+.5+(az+bz)*.5,a0=Math.atan2(tz+.5+az*.5-kz,tx+.5+ax*.5-kx),a1=Math.atan2(tz+.5+bz*.5-kz,tx+.5+bx*.5-kx);let d=a1-a0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;const a=a0+d*u;return[kx+Math.cos(a)*.5,kz+Math.sin(a)*.5]}
+/* centre of the lane at t (0..1) between tile centres a and b, with p before a and n after b */
+function segPos(p,a,b,n,t){if(t<.5&&p!=null&&p>=0){const r=arcPos(p,a,b,.5+t);if(r)return r}if(t>=.5&&n!=null&&n>=0){const r=arcPos(a,b,n,t-.5);if(r)return r}
+ return[a%N+.5+(b%N-a%N)*t,(a/N|0)+.5+((b/N|0)-(a/N|0))*t]}
 /* ---------- terrain ---------- */
 const CH=new Float32Array(N1*N1);
 function calcCH(){for(let cz=0;cz<=N;cz++)for(let cx=0;cx<=N;cx++){let w=0,s=0,n=0;for(let dz=-1;dz<=0;dz++)for(let dx=-1;dx<=0;dx++){const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=N||z>=N)continue;const i=z*N+x;if(terr[i]==1)w=1;else{s+=el[i];n++}}CH[cz*N1+cx]=w?BED:n?s/n*EH:0}}
@@ -4041,7 +4076,7 @@ let skirt=null,SKM=null;function buildSkirt(){if(skirt){scene.remove(skirt);skir
 
 /* ---------- roads, rails, bridges, lines ---------- */
 function atlas(draw){const c=mkC(512,512),x=c.getContext('2d'),t=mkC(120,120),y=t.getContext('2d');
- for(let m=0;m<16;m++){y.clearRect(0,0,120,120);draw(y,m);const X=(m%4)*128,Y=(m>>2)*128;x.drawImage(t,X+4,Y+4);x.drawImage(t,0,0,1,120,X,Y+4,4,120);x.drawImage(t,119,0,1,120,X+124,Y+4,4,120);x.drawImage(c,X,Y+4,128,1,X,Y,128,4);x.drawImage(c,X,Y+123,128,1,X,Y+124,128,4)}
+ for(let m=0;m<16;m++){y.clearRect(0,0,120,120);if(isBend(m))bendCell(y,120,m,q=>draw(q,3));else draw(y,m);const X=(m%4)*128,Y=(m>>2)*128;x.drawImage(t,X+4,Y+4);x.drawImage(t,0,0,1,120,X,Y+4,4,120);x.drawImage(t,119,0,1,120,X+124,Y+4,4,120);x.drawImage(c,X,Y+4,128,1,X,Y,128,4);x.drawImage(c,X,Y+123,128,1,X,Y+124,128,4)}
  return mkTex(c,true,true)}
 const railTex=atlas((y,m)=>{y.fillStyle='#6d665c';y.fillRect(0,0,120,120);for(let k=0;k<900;k++){const v=90+tr()*100|0;y.fillStyle=`rgb(${v},${v-6},${v-14})`;y.fillRect(tr()*120,tr()*120,2,2)}
  if(!m)m=3;const R=m&1,L=m&2,Dn=m&4,U=m&8;y.fillStyle='#8b8275';if(R)y.fillRect(60,34,60,52);if(L)y.fillRect(0,34,60,52);if(Dn)y.fillRect(34,60,52,60);if(U)y.fillRect(34,0,52,60);y.fillRect(34,34,52,52);
@@ -4069,7 +4104,8 @@ const RPROF=[
  {side:'sidewalk',sideM:3.2,curb:5,road:'asphalt',tint:'rgba(40,120,60,.35)',marks:[[0,'dash'],[2.6,'bike']],cross:1},
  {side:'grass',sideM:6,curb:3.8,road:'asphalt',marks:[[0,'yellow2']]},
  {side:'sidewalk',sideM:2.6,curb:6,road:'concrete',roadM:3,tint:'rgba(200,195,180,.15)',marks:[[0,'dash']],cross:1,curbC:'#bfb6a2'},
- {side:'paving',sideM:2,curb:3,road:'paving',roadM:1.6,tint:'rgba(90,70,50,.3)',marks:[],cross:1,curbC:'#a89a84'}];
+ {side:'paving',sideM:2,curb:3,road:'paving',roadM:1.6,tint:'rgba(90,70,50,.3)',marks:[],cross:1,curbC:'#a89a84'},
+ {side:'paving',sideM:2.4,curb:6,road:'paving',roadM:1.3,tint:'rgba(185,130,85,.26)',marks:[[0,'plaza']],cross:1,curbC:'#ddd0b4'}];
 function drawRoad(y,ty,m){const S=RIN,h=S/2,mm=v=>v*RM,P=RPROF[ty],R=m&1,L=m&2,Dn=m&4,U=m&8,n=(R?1:0)+(L?1:0)+(Dn?1:0)+(U?1:0);
  const pat=(name,met)=>{const t=TX[name],img=t&&t.image;if(!img||!img.width)return'#777';const p=y.createPattern(img,'repeat');p.setTransform(new DOMMatrix().scaleSelf(met*RM/img.width));return p};
  const arms=[[R,0],[L,Math.PI],[Dn,Math.PI/2],[U,-Math.PI/2]].filter(a=>a[0]).map(a=>a[1]);
@@ -4115,6 +4151,8 @@ function drawRoad(y,ty,m){const S=RIN,h=S/2,mm=v=>v*RM,P=RPROF[ty],R=m&1,L=m&2,D
     else if(kind=='park'){y.fillStyle=white;y.fillRect(st,yy-mm(.06),len,mm(.12));for(let s=st+mm(3);s<h;s+=mm(6))y.fillRect(s,off>0?yy:yy-mm(2.2),mm(.12),mm(2.2))}
     else if(kind=='bus'){y.fillStyle='rgba(180,40,36,.62)';y.fillRect(st,off>0?yy:yy-mm(3.3),len,mm(3.3));y.fillStyle=white;y.fillRect(st,yy-mm(.12),len,mm(.24));if(!xing){y.save();y.translate(st+mm(9),off>0?yy+mm(1.65):yy-mm(1.65));y.fillStyle='rgba(245,240,230,.85)';y.font=`bold ${mm(1.6)|0}px sans-serif`;y.textAlign='center';y.textBaseline='middle';y.rotate(Math.PI/2);y.fillText('BUS',0,0);y.restore()}}
     else if(kind=='tram'){y.fillStyle='rgba(120,118,112,.55)';y.fillRect(st,yy-mm(1.2),len,mm(2.4));y.fillStyle='rgba(200,205,210,.95)';y.fillRect(st,yy-mm(.78),len,mm(.14));y.fillRect(st,yy+mm(.64),len,mm(.14));y.fillStyle='rgba(30,30,30,.5)';y.fillRect(st,yy-mm(.64),len,mm(.06));y.fillRect(st,yy+mm(.58),len,mm(.06))}
+    else if(kind=='plaza'){y.fillStyle='rgba(150,70,45,.42)';for(let s=st+mm(1.5);s<h+2;s+=mm(3.4)){y.beginPath();y.moveTo(s,yy-mm(1.3));y.lineTo(s+mm(1.3),yy);y.lineTo(s,yy+mm(1.3));y.lineTo(s-mm(1.3),yy);y.closePath();y.fill()}
+     y.fillStyle='rgba(235,225,205,.7)';y.fillRect(st,yy-mm(2.3),len,mm(.3));y.fillRect(st,yy+mm(2),len,mm(.3));y.fillStyle='rgba(120,90,70,.35)';for(let s=st;s<h+2;s+=mm(1.5)){y.fillRect(s,-mm(5.6),mm(.12),mm(2.6));y.fillRect(s,mm(3),mm(.12),mm(2.6))}}
     else if(kind=='scoot'){y.fillStyle='rgba(238,238,232,.8)';for(let s=st+mm(.5);s<h+2;s+=mm(4))y.fillRect(s,yy-mm(.06),mm(1.6),mm(.12))}
     else if(kind=='bike'){y.fillStyle='rgba(70,140,90,.55)';y.fillRect(st,off>0?yy:yy-mm(1.8),len,mm(1.8));y.fillStyle=white;y.fillRect(st,yy-mm(.08),len,mm(.16))}}}
   if(P.arrows&&(a===0||a===Math.PI/2||(a===Math.PI&&!R)||(a===-Math.PI/2&&!Dn))){const dir=(a===Math.PI||a===-Math.PI/2)?-1:1;y.fillStyle=white;
@@ -4125,7 +4163,7 @@ function drawRoad(y,ty,m){const S=RIN,h=S/2,mm=v=>v*RM,P=RPROF[ty],R=m&1,L=m&2,D
   y.strokeStyle='rgba(200,200,200,.9)';y.lineWidth=1.6;y.setLineDash([]);const e=cw+mm(.8);y.beginPath();
   if(!U){y.moveTo(0,h-e);y.lineTo(S,h-e)}if(!Dn){y.moveTo(0,h+e);y.lineTo(S,h+e)}if(!L){y.moveTo(h-e,0);y.lineTo(h-e,S)}if(!R){y.moveTo(h+e,0);y.lineTo(h+e,S)}y.stroke()}}
 function ratlas(ty){const c=mkC(1024,1024),X=c.getContext('2d'),t=mkC(RIN,RIN),y=t.getContext('2d');
- for(let m=0;m<16;m++){y.save();y.clearRect(0,0,RIN,RIN);drawRoad(y,ty,m);y.restore();const cx=(m%4)*RCELL,cy=(m>>2)*RCELL;
+ for(let m=0;m<16;m++){y.save();y.clearRect(0,0,RIN,RIN);if(isBend(m))bendCell(y,RIN,m,q=>drawRoad(q,ty,3));else drawRoad(y,ty,m);y.restore();const cx=(m%4)*RCELL,cy=(m>>2)*RCELL;
   X.drawImage(t,cx+RPAD,cy+RPAD);X.drawImage(t,0,0,1,RIN,cx,cy+RPAD,RPAD,RIN);X.drawImage(t,RIN-1,0,1,RIN,cx+RPAD+RIN,cy+RPAD,RPAD,RIN);
   X.drawImage(c,cx,cy+RPAD,RCELL,1,cx,cy,RCELL,RPAD);X.drawImage(c,cx,cy+RPAD+RIN-1,RCELL,1,cx,cy+RPAD+RIN,RCELL,RPAD)}
  return mkTex(c,true,true)}
@@ -4225,11 +4263,11 @@ function boomFx(i){const x=i%N+.5,z=(i/N|0)+.5,y=gy(x,z);for(let n=0;n<70;n++){c
 
 /* ---------- dynamic objects ---------- */
 let funnel=null,meteorM=null;
-function laneXform(c,off,lift){const ax=c.a%N+.5,az=(c.a/N|0)+.5,bx=c.b%N+.5,bz=(c.b/N|0)+.5,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,px=dz/l,pz=-dx/l;
- const x=ax+dx*c.t-px*off,z=az+dz*c.t-pz*off,y=vY(c.a,c.b,x,z)+lift;DUM.position.set(x,y,z);const fx=x+dx/l*.1,fz=z+dz/l*.1;DUM.lookAt(fx,vY(c.a,c.b,fx,fz)+lift,fz);DUM.scale.set(1,1,1);DUM.updateMatrix();return DUM.matrix}
-function pathPt(c,s){const P=[...(c.h||[]),c.a,c.b];let u=s+(P.length-2);u=Math.max(0,u);const k=Math.min(P.length-2,Math.floor(u)),f=Math.min(1,u-k),A=P[k],B=P[k+1];const x=A%N+.5+(B%N-A%N)*f,z=(A/N|0)+.5+((B/N|0)-(A/N|0))*f;return[x,z]}
+function laneXform(c,off,lift){const t=Math.min(c.t,.98),[x0,z0]=segPos(c.p,c.a,c.b,c.nx,t),[x1,z1]=segPos(c.p,c.a,c.b,c.nx,t+.02),dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz)||1,px=dz/l,pz=-dx/l;
+ const x=x0-px*off,z=z0-pz*off,y=vY(c.a,c.b,x,z)+lift;DUM.position.set(x,y,z);const fx=x+dx/l*.1,fz=z+dz/l*.1;DUM.lookAt(fx,vY(c.a,c.b,fx,fz)+lift,fz);DUM.scale.set(1,1,1);DUM.updateMatrix();return DUM.matrix}
+function pathPt(c,s){const P=[...(c.h||[]),c.a,c.b];let u=s+(P.length-2);u=Math.max(0,u);const k=Math.min(P.length-2,Math.floor(u)),f=Math.min(1,u-k);return segPos(k>0?P[k-1]:null,P[k],P[k+1],k+2<P.length?P[k+2]:c.nx,f)}
 let CARCOL=null;const TAXIC=new THREE.Color('#f2c12e');
-const LANEO=[.1,.2,.3,.1,.06,0,.08,.1,.3,.1,.14,.08,.34,.22,.06,.06,.1,.04];let PEDCOL=null;
+const LANEO=[.1,.2,.3,.1,.06,0,.08,.1,.3,.1,.14,.08,.34,.22,.06,.06,.1,.04,.08];let PEDCOL=null;
 function updDynamic(dt){CARCOL??=CARC.map(c=>new THREE.Color(c));PEDCOL??=PEDC.map(c=>new THREE.Color(c));for(const k of DYN_KEYS){const m=im(k,k!='rotor');m.n=0;m.list.length=0}
  if(CAM.dist<18){const ph=performance.now()/160;for(const w of peds){const mx=laneXform(w,w.o,.004+Math.abs(Math.sin(ph*w.s+w.c))*.003).clone();imPushM('ped',mx,PEDCOL[w.c%PEDCOL.length]);imPushM('pedH',mx)}}
  for(const c of cars){const lo=LANEO[rtype[c.b]]??.12;if(c.bus){const art=c.art&&rtype[c.b]==10,rb=art?null:rvOf(c,'bus');imPushM(rb||(art?'artBus':'bus3'),laneXform(c,lo,.008).clone())}else{const mx=laneXform(c,lo,.008).clone(),col=CARCOL[CARC.indexOf(c.c)]||CARCOL[0],rk=rvOf(c,c.v=='taxi'?'taxi':c.v=='van'?'van':c.v?'truckB':'car');
@@ -4333,7 +4371,7 @@ function render3d(dt){updCam(dt);if(dirty){syncWorld(false);dirty=false}
  const ps=renderer.getPixelRatio()*H/(2*Math.tan(camera.fov*Math.PI/360));smoke.mat.uniforms.uScale.value=ps;flames.mat.uniforms.uScale.value=ps;
  shadowTick();if(composer)composer.render();else renderer.render(scene,camera)}
 function focus(i){CAM.gx=i%N+.5;CAM.gz=(i/N|0)+.5}
-function initEngine(){initMats();ICO=lumpy();makeProtos();makeProtos2();makeRoadProtos();makeCrimeProtos();makeWorldProtos();makeTransportProtos();makeMoreProtos();makeExpansion2Protos();makeExpansion3Protos();makeSkylineProtos();makeRealProtos();makeWaterProtos();smoke=new PS(2500,false);flames=new PS(1500,true);setupGfx()}
+function initEngine(){initMats();ICO=lumpy();makeProtos();makeProtos2();makeRoadProtos();makeCrimeProtos();makeWorldProtos();makeTransportProtos();makeMoreProtos();makeExpansion2Protos();makeExpansion3Protos();makeSkylineProtos();makeRealProtos();makeWaterProtos();makeStationProtos();smoke=new PS(2500,false);flames=new PS(1500,true);setupGfx()}
 
 initEngine();
 /* ---------- planes ---------- */
@@ -4342,7 +4380,7 @@ function updPlanes(dt){if(!speed||!ST.airports.length){if(!ST.airports.length)pl
  const on=ST.airports.filter(i=>pow[i]);if(planeT<0&&planes.length<3&&on.length){planeT=6000+R()*7000;planes.push({a:on[R()*on.length|0],t:0,dn:R()<.5})}
  for(const p of planes){p.t+=dt*f/5200;if(kind[p.a]!=K.airport)p.t=9}planes=planes.filter(p=>p.t<1.8)}
 /* ---------- vehicles & particles ---------- */
-let cars=[],trains=[],peds=[];const PEDC=['#c0392b','#2c3e50','#f1c40f','#ecf0f1','#16a085','#8e44ad','#d35400','#3d5a80','#9aa5ab','#e67e22','#f4a6b8','#5b8c3a'];const SIDEO=[.4,.45,.47,.4,.3,.3,.4,.4,.47,.3,.45,.4,.49,.45,.35,.3,.38,.3];
+let cars=[],trains=[],peds=[];const PEDC=['#c0392b','#2c3e50','#f1c40f','#ecf0f1','#16a085','#8e44ad','#d35400','#3d5a80','#9aa5ab','#e67e22','#f4a6b8','#5b8c3a'];const SIDEO=[.4,.45,.47,.4,.3,.3,.4,.4,.47,.3,.45,.4,.49,.45,.35,.3,.38,.3,.38];
 function nextP(i,prev){const x=i%N,y=i/N|0,o=[];for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(kind[j]==1&&rtype[j]!=2&&rtype[j]!=12&&j!==prev&&Math.abs(el[j]-el[i])<=1&&!evL(i,dx?0:1)&&!evL(j,dx?0:1))o.push(j)}if(!o.length)return prev>=0&&kind[prev]==1?prev:-1;return o[R()*o.length|0]}
 function updPeds(dt){const nr=ST.roads.length,tgt=nr>1?Math.max(0,Math.min(400,ST.pop/25*(1-darkness()*1.3)))|0:0;let tries=0;
  while(peds.length<tgt&&tries++<20){const a=ST.roads[R()*nr|0];if(rtype[a]==2||rtype[a]==12||Math.abs(evc(a))==1)continue;const b=nextP(a,-1);if(b<0)continue;const s=R()<.5?-1:1;peds.push({a,b,t:R(),s:.7+R()*.6,c:R()*1e3|0,o:s*(rtype[a]==5?.05+R()*.35:SIDEO[rtype[a]||0]+(R()-.5)*.04)})}
@@ -4352,8 +4390,8 @@ function updPeds(dt){const nr=ST.roads.length,tgt=nr>1?Math.max(0,Math.min(400,S
 const xrT=j=>{const d=D[kind[j]];return!!(d&&d.xroad)};
 function nextOn(i,prev,k){const x=i%N,y=i/N|0,opts=[];if(k==1&&prev>=0&&Math.abs(evc(i))>1){const j=2*i-prev;if(j>=0&&j<NN&&kind[j]==1&&rlink(i,j))return j;return prev}for(const[dx,dy]of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if((kind[j]==k||(k==1&&xrT(j)))&&!(k==1&&rtype[j]==5)&&j!==prev&&Math.abs(el[j]-el[i])<=1&&(k!=1||rlink(i,j)))opts.push(j)}if(!opts.length)return prev>=0&&(kind[prev]==k||(k==1&&xrT(prev)))?prev:-1;return opts[R()*opts.length|0]}
 function moveV(list,dt,k,mul){const sp=speed?dt/1000*[0,.9,1.4,2][speed]*mul:0;
- for(const c of list){const ok=j=>kind[j]==k||(k==1&&xrT(j));if(!ok(c.a)||!ok(c.b)){c.dead=1;continue}if(c.wait>0){c.wait-=speed?dt:0;continue}const slow=k==1?(c.bus&&rtype[c.b]==10?1.25:1-clamp(traf[c.b]-40,0,60)/90):1;c.t+=sp*c.s*slow;while(c.t>=1){c.t-=1;const n=nextOn(c.b,c.a,k);if(n<0){c.dead=1;break}if(k==1&&XCLOSED.has(n)){c.t=.97;c.wait=400;break} // barrier down: wait at the crossing
-   if(c.train){(c.h||(c.h=[])).push(c.a);if(c.h.length>5)c.h.shift()}c.a=c.b;c.b=n;if(c.bus&&stopA[n]==1)c.wait=1100}}
+ for(const c of list){const ok=j=>kind[j]==k||(k==1&&xrT(j));if(!ok(c.a)||!ok(c.b)){c.dead=1;continue}if(c.wait>0){c.wait-=speed?dt:0;continue}const slow=k==1?(c.bus&&rtype[c.b]==10?1.25:1-clamp(traf[c.b]-40,0,60)/90):1;c.t+=sp*c.s*slow;while(c.t>=1){c.t-=1;const n=c.nx!=null&&c.nx>=0&&ok(c.nx)?c.nx:nextOn(c.b,c.a,k);if(n<0){c.dead=1;break}if(k==1&&XCLOSED.has(n)){c.t=.97;c.wait=400;c.nx=n;break} // barrier down: wait at the crossing
+   if(c.train){(c.h||(c.h=[])).push(c.a);if(c.h.length>5)c.h.shift()}c.p=c.a;c.a=c.b;c.b=n;c.nx=nextOn(n,c.a,k);if(c.bus&&stopA[n]==1)c.wait=1100}}
  return list.filter(c=>!c.dead)}
 function updVehicles(dt){const nr=ST.roads.length,tgt=nr>1&&ST.pop>0?Math.min(GFX=='ultra'?320:200,(ST.pop/14+Math.min(ST.jc+ST.ji,ST.pop)/26)|0):0; // no residents, no cars
  let tries=0;while(cars.length<tgt&&tries++<30){const a=ST.roads[R()*nr|0];if(rtype[a]==5||R()*110>traf[a]+12)continue;const b=nextOn(a,-1,1);if(b>=0)cars.push({a,b,t:R(),s:.7+R()*.6,c:CARC[R()*CARC.length|0],bus:busN()>0&&R()<Math.min(.3,.06+busN()*.008),v:carKind(),art:R()<.3})}
