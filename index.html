@@ -215,6 +215,14 @@ body.title-on>*:not(canvas):not(#title):not(#load),body.title-on #mini{display:n
 html,body{height:100%;height:100dvh}
 @media (max-width:700px){#mini{display:block}}
 #load{background:radial-gradient(ellipse at 50% 35%,#1c3350,#070c14 75%);color:#fff}#load b{font-size:46px;letter-spacing:.06em}#load b::after{content:'';display:block;height:3px;margin:8px auto 0;width:60%;background:linear-gradient(90deg,#ffe08a,#ff7a45)}#load span{color:#9fb6cc}
+/* landscape phone: one slim bar that always fits (speed buttons never pushed off the edge), panels start right under it */
+@media (max-height:500px){
+ #top{top:0;left:0;right:0;height:40px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));border-radius:0 0 12px 12px;gap:8px;overflow:hidden}
+ #xpbox,#rci,#rank{display:none!important}
+ #top .stat{flex:none}#top .stat b{font-size:13px}#top .stat small{display:none}
+ #speeds{margin-left:auto;flex:none}#speeds .btn{min-width:30px;min-height:28px;padding:0 6px}
+ #mini{top:46px}#rot{top:46px}#asst{top:46px}#panel{top:46px;max-height:calc(100% - 56px)}
+}
 </style>
 <style>@font-face{font-family:'Rubik';font-weight:400;font-display:swap;src:url(./fonts/rubik-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:500;font-display:swap;src:url(./fonts/rubik-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:700;font-display:swap;src:url(./fonts/rubik-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:800;font-display:swap;src:url(./fonts/rubik-latin-800-normal.woff2) format('woff2')}</style>
 <link rel="manifest" href="manifest.json">
