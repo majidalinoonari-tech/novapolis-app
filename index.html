@@ -223,6 +223,12 @@ html,body{height:100%;height:100dvh}
  #speeds{margin-left:auto;flex:none}#speeds .btn{min-width:30px;min-height:28px;padding:0 6px}
  #mini{top:46px}#rot{top:46px}#asst{top:46px}#panel{top:46px;max-height:calc(100% - 56px)}
 }
+/* portrait phone: tighter chips so the speed buttons always fit */
+@media (max-width:600px) and (orientation:portrait){
+ #top{gap:4px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));overflow:hidden}
+ #top .stat{flex:none;gap:3px}#top .stat .ic{width:15px;height:15px}#top .stat b{font-size:12px}#top .stat.chip{padding:3px 6px 3px 4px}
+ #speeds{margin-left:auto;flex:none;gap:2px}#speeds .btn{min-width:28px;min-height:28px;padding:0 4px;font-size:12px}
+}
 </style>
 <style>@font-face{font-family:'Rubik';font-weight:400;font-display:swap;src:url(./fonts/rubik-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:500;font-display:swap;src:url(./fonts/rubik-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:700;font-display:swap;src:url(./fonts/rubik-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:800;font-display:swap;src:url(./fonts/rubik-latin-800-normal.woff2) format('woff2')}</style>
 <link rel="manifest" href="manifest.json">
