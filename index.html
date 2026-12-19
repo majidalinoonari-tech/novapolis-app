@@ -229,6 +229,9 @@ html,body{height:100%;height:100dvh}
  #top .stat{flex:none;gap:3px}#top .stat .ic{width:15px;height:15px}#top .stat b{font-size:12px}#top .stat.chip{padding:3px 6px 3px 4px}
  #speeds{margin-left:auto;flex:none;gap:2px}#speeds .btn{min-width:28px;min-height:28px;padding:0 4px;font-size:12px}
 }
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}.tbl th,.tbl td{padding:4px 5px;text-align:right;border-bottom:1px solid var(--line)}.tbl th:first-child,.tbl td:first-child{text-align:left}.tbl th{color:var(--mut);font-weight:600}
+.pos{color:#5fd07a}#goldbox{cursor:pointer}
+@media (max-height:500px){#goldbox{display:none!important}}
 </style>
 <style>@font-face{font-family:'Rubik';font-weight:400;font-display:swap;src:url(./fonts/rubik-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:500;font-display:swap;src:url(./fonts/rubik-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:700;font-display:swap;src:url(./fonts/rubik-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Rubik';font-weight:800;font-display:swap;src:url(./fonts/rubik-latin-800-normal.woff2) format('woff2')}</style>
 <link rel="manifest" href="manifest.json">
@@ -255,6 +258,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
   <div class="stat" id="xpbox" title="Experience: earn XP to unlock buildings"><small id="lvl">Level 1</small><div id="xpbar"><i id="xpfill"></i></div></div>
   <div class="stat"><small>Date</small><b id="date">1 Apr 2026 · 07:12</b></div>
   <div class="stat"><small>Funds</small><b id="money">$0</b></div>
+  <div class="stat hide-s" id="goldbox" title="Gold you hold: tap for the exchange"><small>Gold</small><b id="gold">0 oz</b></div>
   <div class="stat"><small>Population</small><b id="pop">0</b></div>
   <div class="stat hide-s"><small>Approval</small><b id="appr">60%</b></div>
   <div id="rci" title="Demand for residential, commercial and industrial"><span>R</span><div><i id="dR" style="background:var(--res)"></i></div><span>C</span><div><i id="dC" style="background:var(--com)"></i></div><span>I</span><div><i id="dI" style="background:var(--ind)"></i></div></div>
@@ -861,6 +865,17 @@ for(const d of D)if(d&&d.cov=='waste'&&d.pol)d.pol=d.key=='landfill'?8:d.key=='s
  ['willowtree','Weeping willow','fun',2,90,1,{r:3,cov:'park',oxy:1},'A soft, drooping willow, best beside water.'],
  ['neemtree','Neem tree','fun',1,60,1,{r:3,cov:'park',oxy:1},'A wide, shady neem with light green leaves.'],
 ].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc}));
+// internet, mining and money
+[['celltower','Cell tower','util',3,1200,1,{r:14,cov:'net',use:2},'Mobile and internet signal for the blocks around it.'],
+ ['bigcelltower','Telecom mast','util',9,6000,1,{r:26,cov:'net',use:6,jc:10},'A tall mast with fibre backhaul: fast internet over a wide area.'],
+ ['goldmine','Gold mine','indus',12,90000,3,{ji:220,pol:10,use:25,gold:3},'Digs gold ore: about 3 ounces a day. Sell it on the exchange.'],
+ ['silvermine','Silver mine','indus',8,40000,2,{ji:140,pol:8,use:15,silver:20},'Digs silver: about 20 ounces a day.'],
+ ['diamondmine','Diamond mine','indus',20,200000,3,{ji:300,pol:12,use:30,diamond:.4},'A deep pit for diamonds: about 4 carats every ten days.'],
+ ['cryptofarm','Crypto mining farm','indus',14,60000,2,{use:250,jc:15,crypto:.02},'Racks of computers mining coins. Uses 250 MW: no power, no coins.'],
+ ['grandplaza','Grand plaza','fun',6,25000,3,{r:14,cov:'park',appr:.4,tour:.6},'A 3×3 square with fountains, gardens and a ring of national flags.'],
+ ['flagpole','Flag pole','fun',1,300,1,{r:3,cov:'park',lit:1},'A tall flag pole. Tap it and choose Change flag to fly any country.'],
+].forEach(([key,name,cat,lv,cost,sz,o,desc])=>D.push({key,name,cat,lv,cost,sz,up:Math.round(cost/90),...o,desc}));
+for(const d of D)if(d&&['satdish','tvtower','datactr','cyberc'].includes(d.key)&&!d.cov2){d.cov2='net'}
 // trees clean the air around them
 for(const d of D)if(d&&['palms','bamboo','pinewood','cherry','orchard','citrus','park','garden','mughalgarden','rosegarden','japgarden','teagarden'].includes(d.key))d.oxy=1;
 // these used to stand on the shore; now they go out on the water, and a sea cable takes their power to land
@@ -914,10 +929,10 @@ const CATS=[{n:'Inspect',t:['inspect']},
  {n:'Zones',t:['res','com','ind','farm','hres','hcom','office','slum','villa','gated','cottage','townhouse','aptblock','bizpark','studenthall','officetower','towerblock','megatower','bungalow','poolvilla','farmhouse','duplex','midrise','condotower']},
  {n:'Skyline',t:['spiretower','lotustower','sailhotel','skygarden','twinarch','stackedtower','obelisk','looptower','supertall']},
  {n:'Commerce',t:['bazaar','supermarket','hotel','mall','resort','bank','bankhq','carshow','furniture','goldmkt','electromkt','clothmkt','weddinghall','restaurant','fastfood','cafe','dhaba','foodstreet','petrolchain','cngstation','evcharge','carwash','mechanic','hardware','bookshop','bakery','sweetshop','dmart','outlet','wholesale','mandi','fishmkt','nightmkt','coworking','callcentre','startup','expo','skymall','cinemaplex']},
- {n:'Industry',t:['oilrig','warehouse','sawmill','quarry','brickworks','foodfac','textile','mine','oilwell','brewery','cement','distcentre','steelmill','refinery','chemplant','autofac','electronics','shipyard','pharma','techpark','aircraftfac','robotfac','gigafac','chipfab']},
+ {n:'Industry',t:['goldmine','silvermine','diamondmine','cryptofarm','oilrig','warehouse','sawmill','quarry','brickworks','foodfac','textile','mine','oilwell','brewery','cement','distcentre','steelmill','refinery','chemplant','autofac','electronics','shipyard','pharma','techpark','aircraftfac','robotfac','gigafac','chipfab']},
  {n:'Farming',t:['greenhouse','vineyard','fishfarm','vertfarm','ricefield','wheatfield','cottonfield','sugarcane','maize','orchard','citrus','teagarden','poultry','dairy','goatfarm','horsefarm','beehives','coldstore','flourmill','ricemill','sugarmill','ginnery','tractor','silos','fertfac','agrires','hydroponic','fishpond','shrimp','windmill','barn','farm']},
  {n:'Power',t:['diesel','wind','solar','coal','biomass','oilp','gasp','geo','hydro','tidal','offwind','csp','nuke','smr','hydrogen','fusion','antimatter','rooftopsol','floatsol','biogas','wave','battery','dam','barrage','floatwind','buoypow','ocurrent','floatnuke']},
- {n:'Water & waste',t:['well','pump','wtower','sewage','reservoir','wtreat','desal','compost','scrapyard','landfill','recycle','ewaste','incin','wte','plasmagas','tubewell','filtration','waterATM','raintank','headworks']},
+ {n:'Water & waste',t:['celltower','bigcelltower','well','pump','wtower','sewage','reservoir','wtreat','desal','compost','scrapyard','landfill','recycle','ewaste','incin','wte','plasmagas','tubewell','filtration','waterATM','raintank','headworks']},
  {n:'Services',t:['police','fire','cemetery','polhq','cremat','firehq','prison','court','helipad','policebox','postoffice','community','firetower','jobcentre','cctv','graveyard']},
  {n:'Health',t:['clinic','hosp','medctr','childhosp','ambulance','medschool','dentist','pharmacy','eyehosp','maternity','bloodbank','dialysis','cancerctr','trauma','mentalhosp','rehab','vet','fieldhosp','elderhome','orphanage','medcity','genelab']},
  {n:'Education',t:['kinder','library','school','hschool','techcollege','artschool','uni','planetarium','lawschool','scimuseum','lab','datactr','techinst','coaching','itinst','girlscol','cadetcol','langctr','flightsch','nursing','scicity']},
@@ -925,7 +940,7 @@ const CATS=[{n:'Inspect',t:['inspect']},
  {n:'Military',t:['milhq','armyacad','intelhq','armsfac','cyberc','radar','bunker','navalb','airbase','missiled','silo','barracks','shield','laser','checkpost','cantonment','ammodepot','trainground','firingrange','tankdepot','artillery','sambase','flakgun','milhosp','paracamp','commandoschool','dronebase','subpen','warmemorial','milmuseum','borderfort','watchtower','nbcshelter','spacecmd']},
  {n:'Government',t:['office','cityhall','taxoffice','archive','coastguard','embassy','foreignmin','parliament','centralbank','stockex','supremect','mint','passport','idoffice','elecom','trafficpol','revenue']},
  {n:'Leisure',t:['bball','playgr','skatepark','football','pool','cinema','ferris','cricket','golf','marina','skislope','waterpark','aquarium','stadium','zoo','casino','arena','amuse','racetrack','dogpark','openair','zipline','minigolf','gokart','icerink','bowling','tennis','hockey','kabaddi','polo','velodrome','sportscx']},
- {n:'Decor',t:['park','garden','oaktree','birchtree','neemtree','autumntree','cypresstree','willowtree','fruittree','plaza','statue','palms','flowerbed','fountain','musicfount','benches','streetlamps','hedgemaze','pond','lake','rosegarden','japgarden','mughalgarden','bamboo','pinewood','cherry','topiary','bandstand','clocktower2','gazebo','sculpture','flagplaza','waterfall','allotment']},
+ {n:'Decor',t:['park','garden','grandplaza','flagpole','oaktree','birchtree','neemtree','autumntree','cypresstree','willowtree','fruittree','plaza','statue','palms','flowerbed','fountain','musicfount','benches','streetlamps','hedgemaze','pond','lake','rosegarden','japgarden','mughalgarden','bamboo','pinewood','cherry','topiary','bandstand','clocktower2','gazebo','sculpture','flagplaza','waterfall','allotment']},
  {n:'Culture',t:['gallery','clock','theatre','concert','fort','opera','tvtower','museum','monument','arch','spire','crystal','pyramid','canal','greek','castle','steppyr','arena','deco','lattice','palace','twist','artscouncil','oldcinema','minar','qawwali','craftvillage','libraryhq']},
  {n:'Religion',t:['church','gurdwara','buddhist','synagogue','stupa','cathedral','mosque','mandir','pagoda','imambargah','dargah','madrassa','eidgah','jamimasjid','smallmosque','shivtemple','krishnatemple','dravidian','jaintemple','goldtemple','chapel','orthodox','shinto','zenmon','fire_temple','bahai','interfaith']},
  {n:'Space',t:['observ','satdish','radioarr','missionc','launchpad','satfac','spaceport','marshab','orbsol','astromine','elevator','rocketmus','moonbase','spacetel','satlaunch']}];
@@ -935,7 +950,7 @@ CATS.push(...RM_CATS);
 let G,terr,kind,zone,lvl,vari,burn,el,part,trash,rtype,stopA,subA,ugA;
 const pow=new Uint8Array(NN),wat=new Uint8Array(NN),rd=new Uint8Array(NN),nearW=new Uint8Array(NN);
 const lv=new Float32Array(NN),pol=new Float32Array(NN),crime=new Float32Array(NN),traf=new Float32Array(NN);
-const COV={};['police','fire','health','edu','park','water','transit','waste','death','culture','defense','sdef','army','justice'].forEach(k=>COV[k]=new Float32Array(NN));
+const COV={};['police','fire','health','edu','park','water','transit','waste','death','culture','defense','sdef','army','justice','net'].forEach(k=>COV[k]=new Float32Array(NN));
 const ST={pop:0,jc:0,ji:0,sup:0,use:0,served:0,dem:[0,0,0,0],roads:[],rails:[],stations:0,buses:0,edge:-1,railEdge:0,traf:0,tshare:0,af:{}};
 let speed=1,tool='inspect',overlay='',undo=null,tod=.12,cycle=true;
 const ORDER=[];for(let s=0;s<2*N-1;s++)for(let x=Math.max(0,s-N+1);x<=Math.min(s,N-1);x++)ORDER.push((s-x)*N+x);
@@ -3700,6 +3715,23 @@ function showCredits(){const rows=RM_CREDITS.map(([t,a,l,s])=>`<div class="slot"
 /* ---------- models for things that stand in open water ----------
    Each sits with y=0 just under the water line (the water surface is a little above), so legs and floats show. */
 function makeWaterProtos(){
+ { const nm3=(k,c,r=.8,m=0)=>{if(!MAT[k])MAT[k]=M(c,r,m)};nm3('ore','#6b5133',.95);nm3('oreD','#4a3a28',.95);nm3('goldO','#d8b23a',.4,.6);nm3('silverO','#c8ccd2',.35,.7);nm3('gemB','#6fc2e8',.2,.1);nm3('pave','#cfc8b8',.9);nm3('containerB','#2f5f9a',.6,.3);nm3('containerG','#3f7a4a',.6,.3);
+  const mast=(b,h,w)=>{for(const[x,z]of[[-w,-w],[w,-w],[w,w],[-w,w]])b.rbox('metal',.012,h,.012,x*.4,h/2,z*.4,0,0,0);for(let y=.1;y<h;y+=.12)b.fl('metal',w*.85,.008,w*.85,0,y,0);
+   for(let k=0;k<3;k++){const a=k*2.09;b.rbox('white',.03,.12,.015,Math.cos(a)*w*.45,h-.08,Math.sin(a)*w*.45,0,-a,0)}b.cyl('redlight',.012,.012,.02,0,h,0,6)};
+  P('celltower',b=>{b.fl('concrete',.5,.02,.5,0,0,0);mast(b,.75,.12);b.fl('metal',.14,.08,.1,.18,.02,.15)});
+  P('bigcelltower',b=>{b.fl('concrete',.7,.02,.7,0,0,0);mast(b,1.35,.2);b.cyl('white',.06,.06,.04,0,.95,0,10);b.fl('fOff0',.22,.12,.16,.22,.02,.2)});
+  const pit=(b,S,depthMat,oreMat,tower)=>{b.fl('oreD',S*.98,.01,S*.98);for(let k=0;k<4;k++){const r=S*.42-k*S*.08;b.cyl(k%2?'ore':'oreD',r,r+.02,.012+k*.008,0,0,0,24)}b.cyl(depthMat,S*.1,S*.1,.006,0,.042,0,16);
+   for(let k=0;k<5;k++)b.sph(oreMat,.06,-S*.38+k*.07,.02,S*.4,1,.6,1,6,4);if(tower){b.fl('metal',.03,.5,.03,S*.35,0,-S*.35);b.fl('metal',.03,.5,.03,S*.42,0,-S*.35);b.cyl('metal',.05,.05,.02,S*.385,.5,-S*.35,10);b.rbox('metal',.02,.02,S*.5,S*.2,.28,-S*.2,.6,.8,0)}
+   b.fl('yellow',.16,.08,.1,-S*.3,0,-S*.32);b.fl('fFact',.3,.16,.2,S*.25,0,S*.3)};
+  P('goldmine',b=>pit(b,2.9,'black','goldO',1));P('silvermine',b=>pit(b,1.92,'black','silverO',1));P('diamondmine',b=>pit(b,2.9,'gemB','gemB',1));
+  P('cryptofarm',b=>{b.fl('concrete',1.9,.02,1.9);for(let r=0;r<3;r++)for(let c=0;c<2;c++){const x=-.5+c*1,z=-.6+r*.6;b.fl(r%2?'containerB':'containerG',.8,.22,.36,x,.02,z);for(let k=0;k<3;k++)b.cyl('darkmetal',.05,.05,.02,x-.25+k*.25,.24,z,10)}
+   b.fl('metal',.2,.3,.2,.75,.02,.75);for(let k=0;k<4;k++)b.fl('lamp',.03,.01,.03,-.8+k*.5,.25,.85)});
+  P('grandplaza',b=>{b.fl('pave',2.94,.02,2.94);b.fl('lawn',.7,.025,.7,-.95,0,-.95);b.fl('lawn',.7,.025,.7,.95,0,-.95);b.fl('lawn',.7,.025,.7,-.95,0,.95);b.fl('lawn',.7,.025,.7,.95,0,.95);
+   b.cyl('concrete',.42,.45,.06,0,.02,0,24);b.cyl('water',.38,.38,.02,0,.07,0,24);b.cyl('concrete',.06,.08,.22,0,.02,0,10);b.sph('water',.08,0,.26,0,1,.6,1,8,6);
+   for(const[x,z]of[[-.95,-.95],[.95,-.95],[-.95,.95],[.95,.95]]){b.cyl('trunk',.02,.03,.2,x,.02,z,6);b.sph('leafD',.18,x,.3,z,1,.85,1,8,6)}
+   for(let k=0;k<8;k++){const a=k*.785;b.cyl('metal',.008,.01,.62,Math.cos(a)*.75,.02,Math.sin(a)*.75,6)}for(const[x,z]of[[0,-1.3],[0,1.3],[-1.3,0],[1.3,0]])b.fl('wood',.3,.04,.08,x,.02,z)});
+  P('flagpole',b=>{b.cyl('concrete',.08,.1,.04,0,0,0,10);b.cyl('metal',.01,.013,.85,0,.04,0,8);b.sph('goldO',.018,0,.9,0,1,1,1,8,6)});
+ }
  // lights, signs and trees
  const nm2=(k,c,r=.8)=>{if(!MAT[k])MAT[k]=M(c,r,0)};nm2('leafD','#2f5a26');nm2('leafL','#7fb24a');nm2('leafY','#b9c44a');nm2('leafO','#d9a032');nm2('leafW','#8bab4a');nm2('birchW','#e8e4da');nm2('signG','#1f6b3a',.5);nm2('signBl','#1d4f9a',.5);
  P('streetlight',b=>{for(const z of[-.3,.3]){b.cyl('darkmetal',.008,.012,.42,0,0,z,6);b.fl('darkmetal',.14,.008,.01,.06,.41,z);b.fl('lamp',.05,.012,.03,.12,.4,z)}});
@@ -3796,6 +3828,48 @@ function updSigns(){for(const m of signMeshes){scene.remove(m);m.geometry.dispos
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,toneMapped:false}));
   const X=i%N+.5,Z=(i/N|0)+.5,ry=faceRot(i)+((G.rot&&G.rot[i])||0)*Math.PI/2,y=Math.max(0,hAt(X,Z))+(rail?.34:.33);
   m.position.set(X+Math.sin(ry)*.033,y,Z+Math.cos(ry)*.033);m.rotation.y=ry;scene.add(m);signMeshes.push(m)}signsDirty=0}
+
+/* ---- flags: drawn from simple shapes; a flag pole flies one country, the grand plaza flies eight ---- */
+const FLAGS=[['PK','Pakistan'],['US','United States'],['GB','United Kingdom'],['CN','China'],['TR','Turkey'],['SA','Saudi Arabia'],['AE','UAE'],['IN','India'],['DE','Germany'],['FR','France'],
+ ['JP','Japan'],['CA','Canada'],['IT','Italy'],['RU','Russia'],['BR','Brazil'],['ES','Spain'],['NL','Netherlands'],['KR','South Korea'],['AU','Australia'],['QA','Qatar'],['MY','Malaysia'],['ID','Indonesia'],
+ ['BD','Bangladesh'],['EG','Egypt'],['NG','Nigeria'],['MX','Mexico'],['AR','Argentina'],['SE','Sweden'],['NO','Norway'],['IR','Iran'],['UN','United Nations']];
+function drawFlag(x,c,W,H){const st=(cols,vert)=>cols.forEach((col,k)=>{x.fillStyle=col;vert?x.fillRect(k*W/cols.length,0,W/cols.length+1,H):x.fillRect(0,k*H/cols.length,W,H/cols.length+1)});
+ const star=(cx,cy,r,col,n=5)=>{x.fillStyle=col;x.beginPath();for(let k=0;k<n*2;k++){const a=-Math.PI/2+k*Math.PI/n,rr=k%2?r*.42:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.fill()};
+ const disc=(cx,cy,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()};
+ switch(c){
+ case'PK':x.fillStyle='#fff';x.fillRect(0,0,W*.25,H);x.fillStyle='#01411c';x.fillRect(W*.25,0,W,H);disc(W*.62,H*.5,H*.3,'#fff');disc(W*.67,H*.44,H*.26,'#01411c');star(W*.72,H*.36,H*.1,'#fff');break;
+ case'US':for(let k=0;k<13;k++){x.fillStyle=k%2?'#fff':'#b22234';x.fillRect(0,k*H/13,W,H/13+1)}x.fillStyle='#3c3b6e';x.fillRect(0,0,W*.4,H*7/13);for(let r=0;r<5;r++)for(let q=0;q<6;q++)disc(W*.03+q*W*.065,H*.06+r*H*.1,H*.018,'#fff');break;
+ case'GB':x.fillStyle='#012169';x.fillRect(0,0,W,H);x.strokeStyle='#fff';x.lineWidth=H*.2;x.beginPath();x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();x.strokeStyle='#c8102e';x.lineWidth=H*.07;x.stroke();
+  x.fillStyle='#fff';x.fillRect(W*.42,0,W*.16,H);x.fillRect(0,H*.36,W,H*.28);x.fillStyle='#c8102e';x.fillRect(W*.45,0,W*.1,H);x.fillRect(0,H*.4,W,H*.2);break;
+ case'CN':x.fillStyle='#de2910';x.fillRect(0,0,W,H);star(W*.17,H*.27,H*.16,'#ffde00');for(const[a,b]of[[.33,.1],[.4,.2],[.4,.35],[.33,.45]])star(W*a,H*b,H*.05,'#ffde00');break;
+ case'TR':x.fillStyle='#e30a17';x.fillRect(0,0,W,H);disc(W*.36,H*.5,H*.25,'#fff');disc(W*.41,H*.5,H*.2,'#e30a17');star(W*.55,H*.5,H*.1,'#fff');break;
+ case'SA':x.fillStyle='#006c35';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.fillRect(W*.25,H*.3,W*.5,H*.1);x.fillRect(W*.25,H*.62,W*.5,H*.04);break;
+ case'AE':st(['#00732f','#fff','#000']);x.fillStyle='#ff0000';x.fillRect(0,0,W*.25,H);break;
+ case'IN':st(['#ff9933','#fff','#138808']);x.strokeStyle='#000080';x.lineWidth=H*.03;x.beginPath();x.arc(W/2,H/2,H*.12,0,7);x.stroke();break;
+ case'DE':st(['#000','#dd0000','#ffce00']);break;case'FR':st(['#002395','#fff','#ed2939'],1);break;case'IT':st(['#009246','#fff','#ce2b37'],1);break;case'RU':st(['#fff','#0039a6','#d52b1e']);break;
+ case'NL':st(['#ae1c28','#fff','#21468b']);break;case'ES':st(['#aa151b','#f1bf00','#f1bf00','#aa151b']);break;case'EG':st(['#ce1126','#fff','#000']);disc(W/2,H/2,H*.08,'#c09300');break;
+ case'NG':st(['#008751','#fff','#008751'],1);break;case'MX':st(['#006847','#fff','#ce1126'],1);disc(W/2,H/2,H*.1,'#8c6a3c');break;case'AR':st(['#74acdf','#fff','#74acdf']);disc(W/2,H/2,H*.09,'#f6b40e');break;
+ case'IR':st(['#239f40','#fff','#da0000']);disc(W/2,H/2,H*.08,'#da0000');break;
+ case'JP':x.fillStyle='#fff';x.fillRect(0,0,W,H);disc(W/2,H/2,H*.3,'#bc002d');break;case'BD':x.fillStyle='#006a4e';x.fillRect(0,0,W,H);disc(W*.45,H/2,H*.3,'#f42a41');break;
+ case'CA':st(['#d52b1e','#fff','#fff','#d52b1e'],1);star(W/2,H/2,H*.22,'#d52b1e',7);break;
+ case'BR':x.fillStyle='#009c3b';x.fillRect(0,0,W,H);x.fillStyle='#ffdf00';x.beginPath();x.moveTo(W*.08,H/2);x.lineTo(W/2,H*.1);x.lineTo(W*.92,H/2);x.lineTo(W/2,H*.9);x.fill();disc(W/2,H/2,H*.22,'#002776');break;
+ case'KR':x.fillStyle='#fff';x.fillRect(0,0,W,H);disc(W/2,H/2,H*.22,'#cd2e3a');x.fillStyle='#0047a0';x.beginPath();x.arc(W/2,H/2,H*.22,0,Math.PI);x.fill();break;
+ case'AU':x.fillStyle='#00008b';x.fillRect(0,0,W,H);star(W*.25,H*.75,H*.12,'#fff',7);for(const[a,b]of[[.75,.25],[.68,.5],[.82,.45],[.75,.8]])star(W*a,H*b,H*.06,'#fff',7);x.fillStyle='#c8102e';x.fillRect(0,H*.2,W*.5,H*.06);x.fillRect(W*.22,0,W*.06,H*.45);break;
+ case'QA':x.fillStyle='#8a1538';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.fillRect(0,0,W*.3,H);break;
+ case'MY':for(let k=0;k<14;k++){x.fillStyle=k%2?'#fff':'#cc0001';x.fillRect(0,k*H/14,W,H/14+1)}x.fillStyle='#010066';x.fillRect(0,0,W*.5,H/2);disc(W*.2,H*.25,H*.15,'#fc0');disc(W*.24,H*.25,H*.13,'#010066');star(W*.37,H*.25,H*.1,'#fc0',14);break;
+ case'ID':st(['#ce1126','#fff']);break;case'SE':x.fillStyle='#006aa7';x.fillRect(0,0,W,H);x.fillStyle='#fecc00';x.fillRect(W*.3,0,W*.12,H);x.fillRect(0,H*.4,W,H*.2);break;
+ case'NO':x.fillStyle='#ba0c2f';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.fillRect(W*.27,0,W*.18,H);x.fillRect(0,H*.36,W,H*.28);x.fillStyle='#00205b';x.fillRect(W*.31,0,W*.1,H);x.fillRect(0,H*.42,W,H*.16);break;
+ default:x.fillStyle='#4b92db';x.fillRect(0,0,W,H);x.strokeStyle='#fff';x.lineWidth=H*.03;x.beginPath();x.arc(W/2,H/2,H*.25,0,7);x.stroke()}}
+const FLAGTEX={};
+function flagTex(c){if(FLAGTEX[c])return FLAGTEX[c];const cv2=document.createElement('canvas');cv2.width=120;cv2.height=80;drawFlag(cv2.getContext('2d'),c,120,80);const t=new THREE.CanvasTexture(cv2);t.colorSpace=THREE.SRGBColorSpace;return FLAGTEX[c]=t}
+let flagMeshes=[];const flagGeo=new THREE.PlaneGeometry(.26,.17);flagGeo.translate(.13,0,0);
+function myFlagCode(){try{const n=G.w&&G.w.me>=0?WG[G.w.me].n:'';const f=FLAGS.find(([c,nm])=>n&&n.toLowerCase().includes(nm.toLowerCase()));return f?f[0]:null}catch(e){return null}}
+function updFlags(){for(const m of flagMeshes){scene.remove(m);m.material.dispose()}flagMeshes=[];const F=G.flags||{},mine=myFlagCode();
+ const put=(c,x,y,z,ry)=>{const m=new THREE.Mesh(flagGeo,new THREE.MeshStandardMaterial({map:flagTex(c),side:THREE.DoubleSide,roughness:.8}));m.position.set(x,y,z);m.rotation.set(0,ry,0);scene.add(m);flagMeshes.push(m)};
+ for(let i=0;i<NN;i++){const d=D[kind[i]];if(!d||isPart(i))continue;const X=i%N,Z=i/N|0;
+  if(d.key=='flagpole'){const cx=X+.5,cz=Z+.5;put(F[i]||mine||'PK',cx,Math.max(0,hAt(cx,cz))+.8,cz,((G.rot&&G.rot[i])||0)*Math.PI/2+.4)}
+  else if(d.key=='grandplaza'){const cx=X-.5,cz=Z-.5,y=Math.max(0,hAt(cx,cz));const set=[mine||'PK',...FLAGS.map(f=>f[0]).filter(c=>c!=mine&&c!='PK')];for(let k=0;k<8;k++){const a=k*.785;put(set[k],cx+Math.cos(a)*.75,y+.56,cz+Math.sin(a)*.75,-a+.6)}}}}
+function nextFlag(i){const F=G.flags||(G.flags={}),cur=F[i]||myFlagCode()||'PK',n=FLAGS.findIndex(f=>f[0]==cur);F[i]=FLAGS[(n+1)%FLAGS.length][0];updFlags();return FLAGS[(n+1)%FLAGS.length][1]}
 /* ---------- sky, light, post ---------- */
 const sky=new Sky();sky.scale.setScalar(800);scene.add(sky);const SU=sky.material.uniforms;SU.turbidity.value=4;SU.rayleigh.value=1.4;SU.mieCoefficient.value=.004;SU.mieDirectionalG.value=.82;
 const envScene=new THREE.Scene(),sky2=new THREE.Mesh(sky.geometry,sky.material);sky2.scale.setScalar(50);envScene.add(sky2);
@@ -4071,7 +4145,7 @@ function buildStatic(){imBegin();EMIT=[];HUBS=[];TOP.fill(0);const mx=new THREE.
   q.setFromAxisAngle(up,ry);mx.compose(v.set(cx,hmax,cz),q,sc.set(sc2,sc2,sc2));imPushM(key,mx.clone());
   TOP[i]=hmax+p.top*sc2;for(const e of p.em){const w=new THREE.Vector3(e[0],e[1],e[2]).applyMatrix4(mx);EMIT.push({x:w.x,y:w.y,z:w.z,t:e[3],i})}
   if(p.hub){const w=new THREE.Vector3(...p.hub).applyMatrix4(mx);HUBS.push({x:w.x,y:w.y,z:w.z,ry,i})}}
- imEnd(Object.keys(IMS).filter(k=>!DYN_KEYS.includes(k)));try{updSigns()}catch(e){}}
+ imEnd(Object.keys(IMS).filter(k=>!DYN_KEYS.includes(k)));try{updSigns()}catch(e){}try{updFlags()}catch(e){}}
 
 /* ---------- particles ---------- */
 class PS{constructor(max,add){this.max=max;this.n=0;this.d=new Float32Array(max*12);const g=new THREE.BufferGeometry();this.pos=new Float32Array(max*3);this.col=new Float32Array(max*4);this.sz=new Float32Array(max);
@@ -4551,10 +4625,10 @@ let newsT=0;function news(t,c=''){const n=$('news');n.textContent=t;n.className=
 /* panel */
 let panelKind='',panelTile=-1;const pb=$('pbody'),panel=$('panel');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const REP=[['budget','Budget'],['policies','Policies'],['stats','Stats'],['goals','Goals'],['crime','Crime'],['region','Region']];let lastRep='budget';
+const REP=[['report','City report'],['advisor','Advisor'],['budget','Budget'],['exchange','Exchange'],['policies','Policies'],['stats','60 days'],['goals','Goals'],['crime','Crime'],['region','Region']];let lastRep='report';
 function openPanel(k,html){panelKind=k;pb.onclick=null;const rep=REP.some(r=>r[0]==k);if(rep)lastRep=k;
  pb.innerHTML=(rep?'<div class="tabs">'+REP.map(([id,n])=>`<button class="btn${id==k?' on':''}" data-t="${id}">${n}</button>`).join('')+'</div>':'')+html;panel.classList.add('open');
- if(rep)pb.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b){sfx('click');({budget:showBudget,policies:showPolicies,stats:showStats,goals:showGoals,region:showRegion,crime:showCrime,awards:showAwards,talk:showTalk})[b.dataset.t]()}}}
+ if(rep)pb.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b){sfx('click');REPFN[b.dataset.t]()}}}
 function chart(t,vals,col,f=fmt){if(vals.length<2)return`<div class="chart"><h4>${t}</h4><p style="font-size:13px;color:var(--mut)">Shows after two months.</p></div>`;const mn=Math.min(...vals),mx=Math.max(...vals),rg=mx-mn||1;
  const pts=vals.map((v,k)=>`${(k/(vals.length-1)*100).toFixed(2)},${(38-(v-mn)/rg*34).toFixed(2)}`).join(' ');
  return`<div class="chart"><h4>${t}</h4><svg viewBox="0 0 100 40" preserveAspectRatio="none"><polyline points="0,40 ${pts} 100,40" fill="${col}" fill-opacity=".14" stroke="none"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div><span>Low ${f(mn)}</span><span>Now ${f(vals[vals.length-1])}</span><span>High ${f(mx)}</span></div></div>`}
@@ -4588,8 +4662,9 @@ function showInfo(i){if(isPart(i))i=anc(i);panelTile=i;const z=zone[i],L=lvl[i],
  h+='<h4>This spot</h4>'+meter('Land value',lv[i],'hsl(130,55%,45%)')+meter('Pollution',pol[i],'#d0682f')+meter('Crime',crime[i],'#c23a3a')+(zone[i]&&lvl[i]&&!kind[i]?meter('Garbage',trash[i],'#8a6a3c'):'');
  h+='<h4>Coverage</h4>'+[['Police','police'],['Fire','fire'],['Health','health'],['Education','edu'],['Parks','park'],['Transit','transit'],['Garbage pickup','waste']].map(([n,k])=>meter(n,COV[k][i]*100,'var(--sky)')).join('');
  if(needs.length)h+=needs.map(n=>`<p class="need">${n}</p>`).join('');
- const rotOK=(k>2&&k!=RAIL&&k!=RUB)||(z&&L&&!k);if(rotOK)h=`<div class="mbtns" style="margin:0 0 8px"><button class="btn on" id="iRot">↻ Rotate</button>${SIGNK.has(d&&d.key)?'<button class="btn" id="iSign">Edit sign text</button>':''}</div>`+h;
+ const rotOK=(k>2&&k!=RAIL&&k!=RUB)||(z&&L&&!k);if(rotOK)h=`<div class="mbtns" style="margin:0 0 8px"><button class="btn on" id="iRot">↻ Rotate</button>${SIGNK.has(d&&d.key)?'<button class="btn" id="iSign">Edit sign text</button>':''}${d&&d.key=='flagpole'?'<button class="btn" id="iFlag">Change flag</button>':''}</div>`+h;
  openPanel('info',h);if(rotOK)$('iRot').onclick=()=>{const R=G.rot||(G.rot={});R[i]=((R[i]||0)+1)%4;if(!R[i])delete R[i];dirty=true;buildStatic();sfx('click')};
+ if($('iFlag'))$('iFlag').onclick=()=>{news('Now flying: '+nextFlag(i)+'.');sfx('click')};
  if($('iSign'))$('iSign').onclick=()=>{const S=G.signs||(G.signs={});const v=prompt('Text on the sign (for example: M5 Lahore / Islamabad)',S[i]||'');if(v!=null){S[i]=v.slice(0,40);signsDirty=1;dirty=true;buildStatic()}}}
 function showBudget(){const b=budget(),f=v=>fmtM(v);let h=`<h3>Budget</h3><p style="color:var(--mut)">Projected per month at today's size.</p>`;
  h+='<h4>Income</h4>'+row('Residential tax',f(b.ir))+row('Commercial tax',f(b.ic))+row('Industrial tax',f(b.ii))+row('Exports',f(b.ex))+(b.tour?row('Tourism',f(b.tour)):'')+(b.sell?row('Power sales',f(b.sell)):'')+(b.prod?row('Factories, fuel and goods',f(b.prod)):'')+(b.fleetI?row('Your fleet (fares)',f(b.fleetI)):'');
@@ -4613,7 +4688,7 @@ function showRegion(){const link=ST.edge>=0,b=budget(),nb=neighbours(),mx=Math.m
  h+='<h4>Neighbours</h4>'+nb.map(x=>`<div class="meter" style="grid-template-columns:110px minmax(0,1fr) 64px"><span>${esc(x.n)}<br><small style="color:var(--mut)">${x.dir} · ${x.w}</small></span><div><i style="width:${x.p/mx*100}%;background:var(--sky)"></i></div><span>${fmt(x.p)}</span></div>`).join('')+
   `<div class="meter" style="grid-template-columns:110px minmax(0,1fr) 64px"><span><b>${esc(G.name)}</b></span><div><i style="width:${ST.pop/mx*100}%;background:var(--acc)"></i></div><span>${fmt(ST.pop)}</span></div>`;
  openPanel('region',h);$('dBuy').onclick=()=>{G.deals.buy^=1;refresh();showRegion();sfx('click')};$('dSell').onclick=()=>{G.deals.sell^=1;showRegion();sfx('click')}}
-const LAYERS=[['','None'],['power','Power'],['water','Water'],['traffic','Traffic'],['transit','Transit'],['trash','Garbage'],['lv','Land value'],['pol','Pollution'],['crime','Crime'],['police','Police'],['fire','Fire'],['health','Health'],['edu','Education'],['park','Parks'],['under','Underground']];
+const LAYERS=[['','None'],['power','Power'],['water','Water'],['traffic','Traffic'],['transit','Transit'],['trash','Garbage'],['lv','Land value'],['pol','Pollution'],['crime','Crime'],['police','Police'],['fire','Fire'],['health','Health'],['edu','Education'],['park','Parks'],['net','Internet'],['food','Food'],['happy','Happiness'],['res','Residents'],['jobs','Employment'],['firerisk','Fire risk'],['healthrisk','Health risk'],['edurisk','Education risk'],['under','Underground']];
 function showLayers(){openPanel('layers','<h3>Map layers</h3><p style="color:var(--mut)">Colour the map by one measure.</p><div class="lay">'+LAYERS.map(([k,n])=>`<button class="btn${overlay==k?' on':''}" data-k="${k}">${n}</button>`).join('')+'</div>');
  pb.querySelector('.lay').onclick=e=>{const b=e.target.closest('button');if(!b)return;overlay=b.dataset.k;showLayers()}}
 function showMenu(){openPanel('menu',`<h3>City</h3><h4>Name</h4><input type="text" id="nm" maxlength="28" value="${esc(G.name)}">
@@ -4637,7 +4712,7 @@ function showMenu(){openPanel('menu',`<h3>City</h3><h4>Name</h4><input type="tex
  $('mLoadCode').onclick=async()=>{const v=$('code').value.trim();if(!v)return news('Paste a save code first.');try{if(adopt(JSON.parse(await decode(v)))){closePanel();news(`Loaded ${G.name}.`,'good')}else news('That code is not a Skyrise Empire city.','bad')}catch(e){news('That code could not be read.','bad')}};
  $('mNew').onclick=e=>{if(e.target.dataset.c){clearCities();newGame((Date.now()/1000|0)%100000);dirty=true;hud();closePanel();news(`Welcome to ${G.name}.`,'good')}else{e.target.dataset.c=1;e.target.textContent='Tap again to replace this city'}}}
 const tog=(k,f)=>()=>panelKind==k?closePanel():f();
-$('bBudget').onclick=()=>REP.some(r=>r[0]==panelKind)?closePanel():({budget:showBudget,policies:showPolicies,stats:showStats,goals:showGoals,region:showRegion,crime:showCrime,awards:showAwards,talk:showTalk})[lastRep]();$('bLayers').onclick=tog('layers',showLayers);$('bWorld').onclick=()=>{sfx('click');closePanel();openWorld()};$('bCmd').onclick=tog('command',showCommand);$('bFleet').onclick=tog('fleet',showFleet);$('bMenu').onclick=tog('menu',showMenu);$('bUndo').onclick=doUndo;
+$('bBudget').onclick=()=>REP.some(r=>r[0]==panelKind)?closePanel():REPFN[lastRep]();$('bLayers').onclick=tog('layers',showLayers);$('bWorld').onclick=()=>{sfx('click');closePanel();openWorld()};$('bCmd').onclick=tog('command',showCommand);$('bFleet').onclick=tog('fleet',showFleet);$('bMenu').onclick=tog('menu',showMenu);$('bUndo').onclick=doUndo;
 $('hGo').onclick=()=>{$('help').classList.remove('open');try{localStorage.setItem('novapolis-help','1')}catch(e){}};
 
 /* save */
@@ -4890,7 +4965,7 @@ function showTitle(){titleOn=true;document.body.classList.add('title-on');const 
 function hideTitle(){titleOn=false;cancelAnimationFrame(titleRaf);document.body.classList.remove('title-on');$('title').classList.remove('open')}
 function hudBoot(){document.title=GAME_NAME+' — city builder';
  // top strip: icons in place of the small labels
- const ico={date:'cal',money:'coin',pop:'people',appr:'smile'};
+ const ico={date:'cal',money:'coin',gold:'coin',pop:'people',appr:'smile'};
  for(const s of $('top').querySelectorAll('.stat')){const b=s.querySelector('b');if(!b||!ico[b.id])continue;const sm=s.querySelector('small');if(sm)sm.remove();s.classList.add('chip');s.insertAdjacentHTML('afterbegin',svgI(ico[b.id]))}
  // right dock with the main buttons
  const dock=document.createElement('div');dock.id='dock';
@@ -4926,6 +5001,138 @@ function hudBoot(){document.title=GAME_NAME+' — city builder';
 {const _bt=buildTray;buildTray=function(){_bt();if(curCat<0)return;const ks=CATS[curCat].t,h=$('catHead');if(h){h.textContent=`${CATS[curCat].n} · ${ks.length} item${ks.length>1?'s':''}`;h.style.bottom=Math.max(0,tray.offsetHeight-26)+'px'}
  [...tray.children].forEach((b,n)=>{const k=ks[n];if(!k)return;const T=TOOLS[k];if(locked(k)){const i=document.createElement('i');i.className='lk';i.textContent=T.lv||1;b.append(i)}})}}
 {const _mb=markBar;markBar=function(){_mb();if(catOpen())markCat()}}
+/* ---------- City report, advisor, food and internet, gold / silver / diamonds / crypto and the exchange ----------
+   The report is one panel with tabs: overview (demand), utilities, employment, happiness and rating, analytics,
+   finance, coverage, ecology and transport. The advisor lists what citizens complain about, worst first. */
+
+/* ---- food: farms, orchards, fisheries and greenhouses feed the people; shortages hurt approval, surplus is sold ---- */
+const FOODK=new Set(['orchard','citrus','poultry','dairy','goatfarm','horsefarm','fishfarm','fishpond','shrimp','ricefield','wheatfield','maize','sugarcane','cottonfield',
+ 'greenhouse','vertfarm','hydroponic','teagarden','vineyard','allotment','farmhouse','barn','silos','fruittree','agrires']);
+function foodCalc(){let made=0;for(let i=0;i<NN;i++){if(isPart(i))continue;const z=zone[i],k=kind[i];if(z==7&&lvl[i]&&!k)made+=4*lvl[i];else if(k&&D[k]&&FOODK.has(D[k].key))made+=30*(D[k].sz||1)**2}
+ ST.foodMade=Math.round(made);ST.foodNeed=Math.round((ST.pop||0)/18);return ST.foodMade-ST.foodNeed}
+/* ---- water: pumps and towers have a capacity; people use it ---- */
+function waterCalc(){let cap=0;for(let i=0;i<NN;i++){if(isPart(i))continue;const d=D[kind[i]];if(d&&d.cov=='water'&&(!d.use||pow[i]))cap+=Math.round((d.r||6)*(d.r||6)*2.2)}ST.watCap=cap;ST.watUse=Math.round((ST.pop||0)/12+(ST.jc+ST.ji)/40);return cap}
+/* ---- internet: share of homes inside a cell tower's signal ---- */
+function netShare(){let r=0,c=0;for(let i=0;i<NN;i++)if(ZB[zone[i]]==1&&lvl[i]&&!kind[i]){r++;if(COV.net[i]>0)c++}return r?c/r:0}
+// food and internet count towards approval; food surplus is sold, a shortfall is bought in at a higher price
+{const _ap=approval;approval=function(){const v=_ap(),f=foodCalc(),n=netShare(),af=ST.af||{};
+ af['Food']=ST.pop>300?(f<0?Math.max(-12,f/Math.max(1,ST.foodNeed)*20):2):0;af['Internet']=ST.pop>800?n*6-(n<.4?4:0):0;waterCalc();
+ return clamp(v+af['Food']+af['Internet'],0,100)}}
+{const _bu=budget;budget=function(){const b=_bu(),f=ST.foodMade!=null?ST.foodMade-ST.foodNeed:0;b.food=f>0?f*40:0;b.foodBuy=f<0?-f*90:0;b.inc+=b.food;b.exp+=b.foodBuy;b.net=b.inc-b.exp;return b}}
+
+/* ---- money in many forms: cash, gold, silver, diamonds and a crypto coin, with prices that move every day ---- */
+const ASSETS=[{k:'gold',n:'Gold',u:'oz',p:2300,vol:.012,ic:'🥇'},{k:'silver',n:'Silver',u:'oz',p:28,vol:.02,ic:'🥈'},{k:'diamond',n:'Diamonds',u:'ct',p:5200,vol:.008,ic:'💎'},{k:'crypto',n:'SkyCoin',u:'coin',p:60000,vol:.045,ic:'🪙'}];
+function WAL(){const w=G.wal||(G.wal={h:{},px:{},hist:{}});for(const a of ASSETS){w.h[a.k]??=0;w.px[a.k]??=a.p;w.hist[a.k]??=[]}return w}
+function walDay(){const w=WAL();for(const a of ASSETS){const p=w.px[a.k];w.px[a.k]=Math.max(a.p*.25,p*(1+(R()-.5)*2*a.vol+(a.p-p)/a.p*.01));w.hist[a.k].push(Math.round(w.px[a.k]));if(w.hist[a.k].length>60)w.hist[a.k].shift()}
+ // mines and the crypto farm add to what you hold
+ for(let i=0;i<NN;i++){if(isPart(i))continue;const d=D[kind[i]];if(!d)continue;for(const a of ASSETS)if(d[a.k]&&(!d.use||pow[i]))w.h[a.k]+=d[a.k]}
+ walHud()}
+function walValue(){const w=WAL();let v=0;for(const a of ASSETS)v+=w.h[a.k]*w.px[a.k];return v}
+function walHud(){const e=$('gold');if(e){const w=WAL();e.textContent=fmt(Math.floor(w.h.gold))+' oz'}}
+function trade(k,q){const w=WAL(),a=ASSETS.find(x=>x.k==k),p=w.px[k];if(q>0){const c=q*p*1.01;if(G.money<c)return news(`Not enough cash: that costs ${fmtM(c)}.`,'bad');G.money-=c;w.h[k]+=q}
+ else{q=Math.min(-q,w.h[k]);if(q<=0)return news(`You have no ${a.n.toLowerCase()} to sell.`,'bad');w.h[k]-=q;G.money+=q*p*.99}sfx('money');hud();walHud();showExchange()}
+function swap(from,to){const w=WAL(),q=w.h[from];if(q<=0)return news('Nothing to exchange.','bad');const v=q*w.px[from]*.98;w.h[from]=0;w.h[to]+=v/w.px[to];sfx('money');showExchange()}
+function spark(vals,col){if(vals.length<2)return'';const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;return`<svg viewBox="0 0 100 24" style="width:90px;height:24px"><polyline fill="none" stroke="${col}" stroke-width="1.6" points="${vals.map((v,i)=>`${i/(vals.length-1)*100},${22-(v-mn)/r*20}`).join(' ')}"/></svg>`}
+function showExchange(){const w=WAL();let h=`<h3>Exchange</h3><p style="color:var(--mut)">Cash ${fmtM(G.money)} · holdings worth ${fmtM(walValue())}. Prices move every day. Buying costs 1% more, selling pays 1% less.</p>`;
+ for(const a of ASSETS){const p=w.px[a.k],hist=w.hist[a.k],ch=hist.length>1?(p/hist[Math.max(0,hist.length-8)]-1)*100:0;
+  h+=`<div class="chart"><h4>${a.ic} ${a.n} <span style="float:right;font-weight:400">${fmtM(p)} / ${a.u} <span class="${ch<0?'neg':'pos'}">${ch>=0?'+':''}${ch.toFixed(1)}% this week</span></span></h4>${spark(hist,ch<0?'#e0563b':'#3fae55')}
+   ${row('You hold',(w.h[a.k]<10?w.h[a.k].toFixed(2):fmt(Math.floor(w.h[a.k])))+' '+a.u+' · worth '+fmtM(w.h[a.k]*p))}
+   <div class="acts"><button class="btn" data-b="${a.k}" data-q="1">Buy 1</button><button class="btn" data-b="${a.k}" data-q="100">Buy 100</button><button class="btn" data-b="${a.k}" data-q="-100">Sell 100</button><button class="btn" data-b="${a.k}" data-q="-1e15">Sell all</button></div>
+   <div class="acts">${ASSETS.filter(b=>b.k!=a.k).map(b=>`<button class="btn" data-sw="${a.k}" data-to="${b.k}">All ${a.n.toLowerCase()} → ${b.n.toLowerCase()}</button>`).join('')}</div></div>`}
+ h+=`<p style="font-size:12.5px;color:var(--mut)">Gold, silver and diamond mines and the crypto farm (Industry) add to your holdings every day.</p>`;
+ openPanel('exchange',h);pb.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.b)trade(b.dataset.b,+b.dataset.q);else if(b.dataset.sw)swap(b.dataset.sw,b.dataset.to)}}
+{const _nd=newDay;newDay=function(){_nd();try{walDay()}catch(e){console.error(e)}}}
+
+/* ---- drawing helpers ---- */
+const rbar=(name,v,max,col,right)=>`<div class="meter"><span>${name}</span><div><i style="width:${clamp(max?v/max*100:0,0,100)}%;background:${col}"></i></div><span style="min-width:64px;text-align:right">${right??fmt(Math.round(v))}</span></div>`;
+function donut(parts,label){let a=0;const tot=parts.reduce((s,p)=>s+p[1],0)||1;const seg=parts.filter(p=>p[1]>0).map(([n,v,c])=>{const f=v/tot,s=`<circle r="15.9" cx="20" cy="20" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="${f*100} ${100-f*100}" stroke-dashoffset="${25-a*100}"/>`;a+=f;return s}).join('');
+ return`<div style="display:flex;gap:14px;align-items:center;margin:6px 0"><svg viewBox="0 0 40 40" style="width:110px;height:110px;flex:none"><circle r="15.9" cx="20" cy="20" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/>${seg}<text x="20" y="21.5" text-anchor="middle" font-size="5" fill="#eef3f8" font-weight="700">${label}</text></svg>
+ <div style="font-size:13px">${parts.map(([n,v,c])=>`<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c};margin-right:6px"></i>${n}: <b>${Math.round(v/tot*100)}%</b></div>`).join('')}</div></div>`}
+const arrow=v=>v>.15?'<b class="pos">▲▲</b>':v>.02?'<b class="pos">▲</b>':v<-.15?'<b class="neg">▼▼</b>':v<-.02?'<b class="neg">▼</b>':'<b style="color:var(--mut)">●</b>';
+function zoneCounts(){const c=[0,0,0,0];for(let i=0;i<NN;i++){const z=zone[i];if(z&&lvl[i]&&!kind[i])c[ZB[z]]++}return c}
+const RPT_TABS=[['ov','Overview'],['util','Utilities'],['jobs','Employment'],['happy','Happiness'],['an','Analytics'],['fin','Finance'],['cov','Coverage'],['eco','Ecology'],['tr','Transport']];let rptTab='ov';
+const CATN={zonep:'Buildings',util:'Utilities',svc:'Services',edu:'Education',safe:'Safety',fun:'Leisure',cult:'Culture',trans:'Transport',roads:'Roads',indus:'Industry',gov:'Government',space:'Space',rail:'Rail'};
+function rptBody(){const b=budget(),w=ST.pop*.55,jobs=ST.jc+ST.ji;let h='';
+ switch(rptTab){
+ case'ov':{const zc=zoneCounts(),gap=Math.round(jobs-w);
+  h+='<h4>Demand in your city</h4>'+[['Residential',1,'#3fae55'],['Commercial',2,'#4ea8ff'],['Industrial',3,'#e3b52d']].map(([n,z,c])=>`<div class="meter"><span>${n}</span><div><i style="width:${Math.round((ST.dem[z]+1)*50)}%;background:${c}"></i></div><span style="min-width:78px;text-align:right;white-space:nowrap">${fmt(zc[z])} ${arrow(ST.dem[z])}</span></div>`).join('');
+  h+=`<p style="font-size:13px">${gap>0?`There are <b>${fmt(gap)}</b> more jobs than workers: ${Math.round(gap/Math.max(1,jobs)*100)}% of jobs are empty. Build or upgrade homes to attract more people.`:gap<0?`<b>${fmt(-gap)}</b> people have no job. Zone shops, offices or industry.`:'Jobs and workers are in balance.'}</p>`;
+  h+=rbar('Happiness',G.appr,100,'linear-gradient(90deg,#d8411f,#ff9a2e)',Math.round(G.appr)+'%');
+  const eff=Math.round(clamp(G.appr/100*.6+.4-(gap<0?Math.min(.3,-gap/Math.max(1,w)):0),0,1)*100);
+  h+=`<p style="font-size:13px">Your happiness rating is ${Math.round(G.appr)}%. ${G.appr>75?'Citizens are happy.':G.appr>50?'Citizens are fairly content.':'Citizens are unhappy.'} Balance jobs and raise happiness to earn more: you collect about <b>${eff}%</b> of possible tax income.</p>`;break}
+ case'util':{foodCalc();waterCalc();const n=netShare();
+  h+='<h4>Use in your city</h4>'+rbar('Power',ST.use,ST.sup,'#f2b632',`${fmt(ST.use)} / ${fmt(ST.sup)} MW`)+rbar('Water',ST.watUse,ST.watCap,'#3c96ff',`${fmt(ST.watUse)} / ${fmt(ST.watCap)}`)+
+   rbar('Food',ST.foodNeed,ST.foodMade,'#7fbf3f',`${fmt(ST.foodNeed)} / ${fmt(ST.foodMade)}`)+rbar('Garbage',ST.wgen,ST.wcap,'#a2784a',`${fmt(ST.wgen)} / ${fmt(ST.wcap)} t`)+rbar('Internet',n*100,100,'#9a7bff',Math.round(n*100)+'% of homes');
+  const avgPol=avgOf(pol),eco=clamp(100-avgPol*2.2,0,100);h+=rbar('Ecology',eco,100,'linear-gradient(90deg,#1f9a3a,#43d36b)',Math.round(eco)+'%');
+  h+=`<p style="font-size:13px">${ST.use>ST.sup?'Not enough power: build plants. ':''}${ST.watUse>ST.watCap?'Not enough water: build pumps or towers. ':''}${ST.foodNeed>ST.foodMade?'Food is short and bought in: build farms, orchards or fish farms. ':''}${ST.wgen>ST.wcap?'Garbage is piling up. ':''}${eco>80?'Your ecology is very good.':'Trees and clean power improve ecology.'}</p>`;break}
+ case'jobs':{let zc=0,zi=0,bc=0,bi=0,civ=0;for(let i=0;i<NN;i++){const z=zone[i],L=lvl[i];if(z&&L&&!kind[i]){const y=YIELD[z][L];if(ZB[z]==2)zc+=y;else if(ZB[z]==3)zi+=y}}
+  for(const d of XD){const c=CNT[d.id];if(!c)continue;if(d.jc)(d.cat=='zonep'?bc+=d.jc*c:civ+=d.jc*c);if(d.ji)bi+=d.ji*c}
+  h+='<h4>Where people work</h4>'+donut([['Shops and offices',zc+bc,'#4ea8ff'],['Industry',zi+bi,'#e3b52d'],['Public services',civ,'#9a7bff']],fmt(jobs)+' jobs');
+  h+=donut([['Working',Math.min(w,jobs),'#3fae55'],['Looking for work',Math.max(0,w-jobs),'#e0563b']],Math.round(Math.min(1,jobs/Math.max(1,w))*100)+'%');
+  h+=`<p style="font-size:13px">${fmt(Math.round(w))} people of working age, ${fmt(jobs)} jobs.</p>`;break}
+ case'happy':{approval();const af=ST.af||{};h+=rbar('City happiness',G.appr,100,'#ff9a2e',Math.round(G.appr)+'%');
+  const rate=clamp(Math.round((G.appr*.4+avgOf(lv)*.3+Math.min(100,ST.pop/500)*.3)),0,100);h+=rbar('City rating',rate,100,'#3fae55',rate+'%');
+  h+='<h4>What makes people happy or unhappy</h4>'+Object.entries(af).filter(([,v])=>Math.abs(v)>=.5).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="meter"><span>${k}</span><div style="position:relative"><i style="position:absolute;left:${v<0?50+Math.max(-50,v*2):50}%;width:${Math.min(50,Math.abs(v)*2)}%;background:${v<0?'#e0563b':'#3fae55'}"></i></div><span style="min-width:50px;text-align:right" class="${v<0?'neg':'pos'}">${v>0?'+':''}${v.toFixed(1)}</span></div>`).join('');break}
+ case'an':{const rows={};for(let i=0;i<NN;i++){if(isPart(i))continue;const k=kind[i],z=zone[i];let c=null,p=0,j=0,u=useOf(i);
+   if(z&&lvl[i]&&!k){c=['','Residential','Commercial','Industrial'][ZB[z]];const y=YIELD[z][lvl[i]];if(ZB[z]==1)p=y;else j=y}
+   else if(k>2&&k!=RAIL&&k!=RUB&&D[k]){c=CATN[D[k].cat]||'Other';p=D[k].pop||0;j=(D[k].jc||0)+(D[k].ji||0)}if(!c)continue;
+   const r=rows[c]||(rows[c]={n:0,p:0,j:0,u:0,pol:0});r.n++;r.p+=p;r.j+=j;r.u+=u;r.pol+=pol[i]}
+  h+='<h4>Everything in your city</h4><table class="tbl"><tr><th></th><th>Buildings</th><th>Residents</th><th>Jobs</th><th>Power</th><th>Pollution</th></tr>'+Object.entries(rows).sort((a,b)=>b[1].n-a[1].n).map(([k,r])=>`<tr><td>${k}</td><td>${fmt(r.n)}</td><td>${fmt(Math.round(r.p))}</td><td>${fmt(Math.round(r.j))}</td><td>${fmt(Math.round(r.u))}</td><td>${Math.round(r.pol/r.n)}</td></tr>`).join('')+'</table>';break}
+ case'fin':{const L=[['Taxes from homes',b.ir],['Taxes from shops and offices',b.ic],['Taxes from industry',b.ii],['Exports',b.ex],['Tourism',b.tour],['Power sold',b.sell],['Food sold',b.food],['Products',b.prod],['Fleet',b.fleetI]],E=[['Roads',b.roads],['Transport',b.trans+(b.rail||0)],['Utilities',b.util],['Services',b.svc+(b.safe||0)],['Education',b.edu||0],['Leisure and culture',b.fun+(b.cult||0)],['Government',b.gov||0],['Industry',b.indus||0],['Food bought',b.foodBuy],['Power bought',b.buy],['Policies',b.pol],['Fleet upkeep',b.fleetU]];
+  h+='<h4>Income per month</h4>'+L.filter(x=>x[1]>.5).map(([n,v])=>row(n,'<span class="pos">+'+fmtM(v)+'</span>')).join('')+row('<b>Total</b>','<span class="pos">+'+fmtM(b.inc)+'</span>');
+  h+='<h4>Costs per month</h4>'+E.filter(x=>x[1]>.5).map(([n,v])=>row(n,'<span class="neg">-'+fmtM(v)+'</span>')).join('')+row('<b>Total</b>','<span class="neg">-'+fmtM(b.exp)+'</span>')+row('<b>Net</b>',`<b class="${b.net<0?'neg':'pos'}">${b.net<0?'-':'+'}${fmtM(Math.abs(b.net))}</b>`);
+  h+=row('Gold, silver, diamonds and coins',fmtM(walValue()));break}
+ case'cov':{const S=[['Police','police'],['Fire','fire'],['Health','health'],['Education','edu'],['Parks','park'],['Public transport','transit'],['Garbage pickup','waste'],['Internet','net'],['Water','water']];let res=0;const cv={};for(const[,k]of S)cv[k]=0;
+  for(let i=0;i<NN;i++)if(ZB[zone[i]]==1&&lvl[i]&&!kind[i]){res++;for(const[,k]of S)if(COV[k][i]>0)cv[k]++}
+  h+=`<h4>Homes covered (${fmt(res)} home lots)</h4>`+S.map(([n,k])=>rbar(n,cv[k],res,cv[k]/Math.max(1,res)>.8?'#3fae55':cv[k]/Math.max(1,res)>.5?'#f2b632':'#e0563b',Math.round(cv[k]/Math.max(1,res)*100)+'%')).join('');break}
+ case'eco':{let green=0,trees=0,clean=0,dirty=0;for(let i=0;i<NN;i++){if(terr[i]==3)trees++;const d=D[kind[i]];if(d&&d.oxy)green++;if(d&&d.sup&&!isPart(i)){if(d.pol)dirty+=d.sup;else clean+=d.sup}}
+  h+='<h4>Where your power comes from</h4>'+donut([['Clean',clean,'#3fae55'],['Fuel burning',dirty,'#8a6a3c']],Math.round(clean/Math.max(1,clean+dirty)*100)+'%');
+  h+=row('Forest tiles',fmt(trees))+row('Parks and planted trees',fmt(green))+row('Average pollution',Math.round(avgOf(pol))+' / 100');break}
+ case'tr':{const r=ST.roads.length,ra=ST.rails.length;h+='<h4>Transport</h4>'+row('Road tiles',fmt(r))+row('Rail tiles',fmt(ra))+row('Cars on the road',fmt(cars.length))+row('Trains running',fmt(trains.length))+row('Trams running',fmt(trams.length))+
+  row('Bus stops',fmt(STOPN.bus))+row('Tram stops',fmt(STOPN.tram))+row('Planes in the air',fmt(planes.length))+row('Average traffic',Math.round(ST.traf)+'%')+row('People using public transport',Math.round(ST.tshare*100)+'%');break}}
+ return h}
+function avgOf(a){let s=0,n=0;for(let i=0;i<NN;i+=3)if(terr[i]!=1){s+=a[i];n++}return n?s/n:0}
+function showReport(t){if(t)rptTab=t;openPanel('report',`<div class="tabs" style="margin-top:-4px">${RPT_TABS.map(([k,n])=>`<button class="btn${k==rptTab?' on':''}" data-rt="${k}">${n}</button>`).join('')}</div>`+rptBody());
+ pb.onclick=e=>{const b=e.target.closest('button[data-rt]');if(b){sfx('click');showReport(b.dataset.rt)}}}
+
+/* ---- advisor: what citizens complain about, worst first; tap one for the fix ---- */
+function issues(){const L=[],res=Math.max(1,zoneCounts()[1]),pct=k=>{let c=0;for(let i=0;i<NN;i++)if(ZB[zone[i]]==1&&lvl[i]&&!kind[i]&&COV[k][i]>0)c++;return c/res};foodCalc();waterCalc();
+ const add=(sev,ic,t,fix)=>L.push({sev,ic,t,fix});const w=ST.pop*.55,jobs=ST.jc+ST.ji;
+ if(ST.dem[1]>.3)add(ST.dem[1],'🏠','Your citizens need more housing','Zone residential land next to roads with power and water.');
+ if(jobs<w*.9)add((w-jobs)/w,'💼','People need more jobs','Zone commercial or industrial land, or build offices and factories.');
+ if(ST.use>ST.sup)add(.9,'⚡','Power is short','Build power plants or batteries; solar stops at night.');
+ if(ST.watUse>ST.watCap)add(.8,'💧','Water is short','Build water pumps, towers or a reservoir near homes.');
+ if(ST.foodNeed>ST.foodMade)add(.6,'🌾','Food has to be bought in','Build farmland, orchards, dairies or fish farms.');
+ if(ST.wgen>ST.wcap)add(.6,'🗑️','Garbage is piling up','Build a recycling centre, incinerator or waste-to-energy plant.');
+ for(const[k,ic,n,b]of[['police','🚓','better police protection','a police station'],['fire','🚒','better fire protection','a fire station'],['health','🏥','better healthcare','a clinic or hospital'],['edu','🎓','better education','a school'],['transit','🚌','better public transport','bus stops, a metro or rail stations'],['net','📶','internet','a cell tower or telecom mast'],['park','🌳','more parks','parks and planted trees']]){const p=pct(k);if(ST.pop>150&&p<.75)add((1-p)*.7,ic,`Your citizens need ${n}`,`${Math.round(p*100)}% of homes are covered. Build ${b} near the homes without it.`)}
+ if(ST.traf>45)add(ST.traf/120,'🚦','Traffic jams','Build avenues, flyovers, one-way loops and public transport.');
+ if(avgOf(pol)>25)add(avgOf(pol)/80,'🏭','Pollution is high','Plant trees, move industry away, switch to clean power.');
+ if(G.tax>12)add((G.tax-12)/10,'💸','Taxes are too high','Lower the tax rate in Budget.');
+ return L.sort((a,b)=>b.sev-a.sev)}
+function showAdvisor(){const L=issues();let h=`<h3>Advisor</h3><div style="display:flex;gap:16px;align-items:center"><div style="font-size:34px;font-weight:800">${Math.round(G.appr)}%</div><div style="color:var(--mut)">approval · ${L.length} issue${L.length==1?'':'s'} found</div></div>`;
+ h+=L.length?L.map((x,n)=>`<button class="btn issue" data-n="${n}" style="display:flex;width:100%;text-align:left;gap:10px;margin:6px 0;padding:10px"><span style="font-size:20px">${x.ic}</span><span style="flex:1"><b>${x.t}</b><small id="fix${n}" style="display:none;color:var(--mut)">${x.fix}</small></span><span>›</span></button>`).join(''):'<p>No problems right now. Well done!</p>';
+ openPanel('advisor',h);pb.onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;const s=$('fix'+b.dataset.n);s.style.display=s.style.display=='none'?'block':'none'}}
+const REPFN={report:()=>showReport(),advisor:showAdvisor,exchange:showExchange,budget:showBudget,policies:showPolicies,stats:showStats,goals:showGoals,region:showRegion,crime:showCrime,awards:showAwards,talk:showTalk};
+
+/* ---- new map layers, and bars standing on buildings for the counting layers ---- */
+{const _ov=ovVal;ovVal=function(i){const home=ZB[zone[i]]==1&&lvl[i]&&!kind[i],bld=isBld(i);switch(overlay){
+ case'food':{const d=D[kind[i]];return(zone[i]==7&&lvl[i])||(d&&FOODK.has(d.key))?'rgba(120,200,60,.7)':null}
+ case'happy':return home?`hsla(${clamp(lv[i]+(COV.police[i]+COV.health[i]+COV.edu[i]+COV.park[i])*12-pol[i]*.6-crime[i]*.4,0,100)*1.2},75%,48%,.65)`:null;
+ case'res':return home?cool(.8):null;case'jobs':{const d=D[kind[i]];return(zone[i]&&lvl[i]&&!kind[i]&&ZB[zone[i]]>1)||(d&&(d.jc||d.ji))?'rgba(80,160,255,.55)':null}
+ case'firerisk':return bld?heat((1-COV.fire[i])*.9):null;case'healthrisk':return home?heat((1-COV.health[i])*.9):null;case'edurisk':return home?heat((1-COV.edu[i])*.9):null}
+ return _ov(i)}}
+let barM=null;const BAR_L=new Set(['power','water','res','jobs','pol','food']);
+function buildBars(){if(barM){scene.remove(barM);barM.dispose();barM=null}if(!overlay||!BAR_L.has(overlay))return;const L=[];
+ for(let i=0;i<NN;i++){if(isPart(i))continue;const z=zone[i],k=kind[i],d=D[k];let v=0,c='#3fae55';
+  if(overlay=='power'){v=useOf(i);c=pow[i]?'#f2b632':'#e0563b'}else if(overlay=='water'){if(z&&lvl[i]&&!k){v=YIELD[z][lvl[i]]/20;c=wat[i]?'#3c96ff':'#e0563b'}}
+  else if(overlay=='res'){if(z&&lvl[i]&&!k&&ZB[z]==1)v=YIELD[z][lvl[i]]/4;else if(d&&d.pop)v=d.pop/4}else if(overlay=='jobs'){if(z&&lvl[i]&&!k&&ZB[z]>1)v=YIELD[z][lvl[i]]/4;else if(d)v=((d.jc||0)+(d.ji||0))/4;c='#4ea8ff'}
+  else if(overlay=='pol'){v=d&&d.pol?d.pol:z==3&&lvl[i]&&!k?lvl[i]*6:0;c='#9a6a3a'}else if(overlay=='food'){v=(z==7&&lvl[i]&&!k)?lvl[i]*4:d&&FOODK.has(d.key)?30*(d.sz||1)**2/4:0;c='#7fbf3f'}
+  if(v>.5)L.push([i,Math.min(3,.08+Math.sqrt(v)*.12),c])}
+ if(!L.length)return;const g=new THREE.BoxGeometry(.12,1,.12);g.translate(0,.5,0);barM=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({toneMapped:false}),L.length);const col=new THREE.Color();
+ L.forEach(([i,hgt,c],n)=>{const s=szOf(i),x=i%N+1-s/2,z=(i/N|0)+1-s/2;DUM.position.set(x,(TOP[i]||Math.max(0,hAt(x,z)))+.02,z);DUM.rotation.set(0,0,0);DUM.scale.set(1,hgt,1);DUM.updateMatrix();barM.setMatrixAt(n,DUM.matrix);barM.setColorAt(n,col.set(c))});
+ barM.renderOrder=6;scene.add(barM)}
+{const _bl=buildLayer;buildLayer=function(){_bl();try{buildBars()}catch(e){console.error(e)}}}
+setTimeout(()=>{const g=$('goldbox');if(g)g.onclick=()=>{sfx('click');showExchange()};walHud()},500);
 /* ---------- loop ---------- */
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;fxc.width=W*DPR;fxc.height=H*DPR;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(W,H)}}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,900)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);setInterval(()=>{if(cv.clientWidth&&(Math.abs(cv.clientWidth-W)>1||Math.abs(cv.clientHeight-H)>1))resize()},1000);
