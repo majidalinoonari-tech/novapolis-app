@@ -5147,6 +5147,7 @@ function makeBatch13Protos(){const Q=Math.PI/2,nm=(k,c,r=.8,m=0)=>{if(!MAT[k])MA
   for(let k=0;k<14;k++){const a=k*.45,r=.08+(k%4)*.05;b.sph(k%2?'pinkP':'white',.025,Math.cos(a)*r,.15,Math.sin(a)*r*.8+.02,1,.7,1,6,4)}b.fl('pave',.2,.01,.3,0,.0,.36);b.fl('wood',.2,.04,.06,0,.05,.42)});
  P('giantdice',b=>{lot(b,1,'pave');b.rbox('white',.3,.3,.3,-.12,.15,-.05,0,.3,0);b.rbox('white',.22,.22,.22,.22,.11,.2,0,-.4,0);for(const[x,y,z]of[[-.12,.31,-.05],[-.05,.31,.0],[-.19,.31,-.1]])b.sph('black',.025,x,y,z,1,.3,1,6,4)});
  P('fairylights',b=>{lot(b,1,'lawn');for(const[x,z]of[[-.25,-.2],[.25,-.15],[0,.25]]){b.cyl('trunk',.03,.04,.35,x,0,z,6);b.sph('leafD',.15,x,.42,z,1,.9,1,8,6);for(let k=0;k<10;k++){const a=k*.63,y=.15+k*.03;b.sph('fairy',.012,x+Math.cos(a)*.06,y,z+Math.sin(a)*.06,1,1,1,4,3)}}});
+ if(!MAT.pinR)MAT.pinR=new THREE.MeshStandardMaterial({color:'#ff4a3d',emissive:'#ff3020',emissiveIntensity:1.1});P('reqPin',b=>{b.cyl('pinR',.15,.006,.5,0,0,0,10);b.sph('pinR',.21,0,.64,0,1,1,1,14,10);b.sph('white',.09,0,.64,.18,1,1,.4,10,6);b.sph('white',.09,0,.64,-.18,1,1,.4,10,6)});
  P('upgBadge',b=>{b.cyl('darkmetal',.006,.006,.12,0,0,0,4);b.sph('goldG',.04,0,.14,0,1,1,.35,10,6)});
 }
 /* ---------- sky, light, post ---------- */
@@ -5499,6 +5500,7 @@ function buildStatic(){imBegin();EMIT=[];HUBS=[];TOP.fill(0);const mx=new THREE.
   q.setFromAxisAngle(up,ry);mx.compose(v.set(cx,hmax,cz),q,sc.set(sc2,sc2,sc2));imPushM(key,mx.clone());
   TOP[i]=hmax+p.top*sc2;if(G.upg&&G.upg[i]){for(let u=0;u<G.upg[i];u++)imPush('upgBadge',cx-.25+u*.14,TOP[i]+.04,cz+.25,0,1)}for(const e of p.em){const w=new THREE.Vector3(e[0],e[1],e[2]).applyMatrix4(mx);EMIT.push({x:w.x,y:w.y,z:w.z,t:e[3],i})}
   if(p.hub){const w=new THREE.Vector3(...p.hub).applyMatrix4(mx);HUBS.push({x:w.x,y:w.y,z:w.z,ry,i})}}
+ if(G.req&&G.t<G.req.until&&!G.req.done){const r=G.req.i;imPush('reqPin',r%N+.5,(TOP[r]||hAt(r%N+.5,(r/N|0)+.5))+.05,(r/N|0)+.5,0,1)}
  imEnd(Object.keys(IMS).filter(k=>!DYN_KEYS.includes(k)));try{updSigns()}catch(e){}try{updFlags()}catch(e){}}
 
 /* ---------- particles ---------- */
@@ -6561,7 +6563,7 @@ const EVTS={
  boom:{n:'Business boom',ic:'📈',d:[6,10],m:null,txt:'Firms are hiring: shop and office taxes are up 20%.',com:1.2},
  investor:{n:'Investor visit',ic:'💼',d:[1,1],m:null,txt:'An investor likes your city and brings a grant.',grant:1}};
 const evNow=()=>G.evt&&G.t<G.evt.until?EVTS[G.evt.k]:null;
-const evMul=f=>{const e=evNow();return e&&e[f]?e[f]:1};
+const evMul=f=>{let m=1;const e=evNow();if(e&&e[f])m*=e[f];for(const d of (G.dmods||[]))if(G.t<d.until&&d[f])m*=d[f];return m};
 function evDay(){if(evNow()){if(G.evt.k=='monsoon'&&SET.weather&&WX.type=='clear')WX={type:'rain',until:G.t+.5};return}
  if(G.evt&&!G.evt.done){G.evt.done=1;news(`${EVTS[G.evt.k].n} is over.`)}
  if(R()>.05||ST.pop<200)return;const mo=calMonth(G.day),ks=Object.keys(EVTS).filter(k=>!EVTS[k].m||EVTS[k].m.includes(mo));const k=ks[R()*ks.length|0],e=EVTS[k];
@@ -6591,6 +6593,73 @@ function showChallenges(){const ch=G.chal,e=evNow();let h='<h3>Challenges and ev
 {const _nd=newDay;newDay=function(){_nd();try{evDay();chalDay()}catch(e){console.error(e)}if(panelKind=='chal')showChallenges()}}
 {const _bu=budget;budget=function(){const b=_bu();const t=evMul('tour'),c=evMul('cost'),m=evMul('com');if(t!=1||c!=1||m!=1){const dt=b.tour*(t-1),dc=b.ic*(m-1),dx=b.exp*(c-1);b.tour+=dt;b.ic+=dc;b.inc+=dt+dc;b.exp+=dx;b.net=b.inc-b.exp}return b}}
 REP.splice(1,0,['chal','Challenges']);REPFN.chal=showChallenges;
+/* ---------- Mayor's desk (decisions) and citizen requests ---------- */
+const dSc=()=>Math.max(1,ST.pop/2500);
+const dMoney=v=>Math.round(v*dSc()/100)*100;
+function dMod(o,days){(G.dmods||(G.dmods=[])).push(Object.assign({until:G.t+days},o))}
+function dAppr(v){G.apB=(G.apB||0)+v;G.appr=clamp(G.appr+v*.6,0,100)}
+const DESK={
+ factory:{ic:'🏭',n:'Factory next to homes',txt:'A big company wants to build a factory right beside a busy neighbourhood. They will pay a fee up front.',
+  a:{l:()=>`Allow it (+$${fmt(dMoney(30000))})`,f:()=>{G.money+=dMoney(30000);dAppr(-5);dMod({com:1.05},10);return 'The factory deal is signed. Money in, but neighbours are angry.'}},
+  b:{l:()=>'Say no',f:()=>{dAppr(2);return 'You turned the factory down. Residents are grateful.'}}},
+ concert:{ic:'🎸',n:'Big concert',txt:'A famous band wants to play a free show in your city. You would pay for the stage and security.',
+  a:{l:()=>`Host it (−$${fmt(dMoney(10000))})`,c:()=>dMoney(10000),f:()=>{G.money-=dMoney(10000);dAppr(4);dMod({tour:1.5},7);return 'The concert is on! Tourists are arriving for a week.'}},
+  b:{l:()=>'Decline',f:()=>'No concert this time.'}},
+ taxbreak:{ic:'🛍️',n:'Shop tax break',txt:'Shop owners say business is slow and ask for lower taxes for a while.',
+  a:{l:()=>'Give the break (shop tax −10%, 10 days)',f:()=>{dMod({com:.9},10);dAppr(3);return 'Shop owners cheer the tax break.'}},
+  b:{l:()=>'Refuse',f:()=>{dAppr(-2);return 'Shop owners are unhappy about the refusal.'}}},
+ strike:{ic:'🚌',n:'Bus drivers want a raise',txt:'Drivers threaten to strike unless they get a one-time bonus.',
+  a:{l:()=>`Pay the bonus (−$${fmt(dMoney(8000))})`,c:()=>dMoney(8000),f:()=>{G.money-=dMoney(8000);dAppr(1);return 'Drivers got their bonus. Buses keep running.'}},
+  b:{l:()=>'Refuse',f:()=>{dAppr(-4);dMod({tour:.85},5);return 'The drivers walked out for a few days. People are stuck and annoyed.'}}},
+ greenweek:{ic:'🌳',n:'Green week',txt:'Volunteers want the city to fund a week of park clean-ups and tree care.',
+  a:{l:()=>`Fund it (−$${fmt(dMoney(5000))})`,c:()=>dMoney(5000),f:()=>{G.money-=dMoney(5000);dAppr(3);addXP(25);return 'Green week begins. Parks look great.'}},
+  b:{l:()=>'Not now',f:()=>'Maybe next year.'}},
+ roads:{ic:'🚧',n:'Old roads',txt:'Engineers warn that many roads are worn out. Fixing them now costs money; waiting makes running costs higher.',
+  a:{l:()=>`Repair now (−$${fmt(dMoney(12000))})`,c:()=>dMoney(12000),f:()=>{G.money-=dMoney(12000);dAppr(1);return 'Road crews are out. Smooth driving ahead.'}},
+  b:{l:()=>'Wait (costs +15% for 15 days)',f:()=>{dMod({cost:1.15},15);return 'Repairs postponed. Running costs will be higher for a while.'}}},
+ techfair:{ic:'🤖',n:'Technology fair',txt:'Tech firms want your city to host a fair. It costs money but could bring business.',
+  a:{l:()=>`Host it (−$${fmt(dMoney(15000))})`,c:()=>dMoney(15000),f:()=>{G.money-=dMoney(15000);dMod({com:1.15},10);addXP(40);return 'The tech fair is a hit: business taxes are up 15% for 10 days.'}},
+  b:{l:()=>'Skip it',f:()=>'The fair goes to another city.'}},
+ nightmkt:{ic:'🏮',n:'Night markets',txt:'Street sellers want to run night markets on weekends.',
+  a:{l:()=>'Allow them',f:()=>{dMod({com:1.08,tour:1.15},14);dAppr(2);return 'Night markets open: lanterns, food and music every weekend.'}},
+  b:{l:()=>'Keep streets quiet',f:()=>{dAppr(-1);return 'No night markets for now.'}}},
+ lottery:{ic:'🎟️',n:'City lottery',txt:'An adviser suggests a city lottery to raise money. It might work, or people might call it a scam.',
+  a:{l:()=>'Run it',f:()=>{if(R()<.55){const g=dMoney(22000);G.money+=g;dAppr(1);return `The lottery raised $${fmt(g)}!`}dAppr(-3);return 'The lottery flopped and people grumble about it.'}},
+  b:{l:()=>'No gambling',f:()=>{dAppr(1);return 'You kept the city lottery-free.'}}},
+ marathon:{ic:'🏃',n:'City marathon',txt:'Runners want to close the main roads for a marathon.',
+  a:{l:()=>`Close roads for a day (−$${fmt(dMoney(4000))})`,c:()=>dMoney(4000),f:()=>{G.money-=dMoney(4000);dAppr(3);dMod({tour:1.3},3);return 'Thousands ran the city marathon. Great photos everywhere.'}},
+  b:{l:()=>'Keep roads open',f:()=>{dAppr(-1);return 'No marathon this year.'}}}};
+function deskNew(){const ks=Object.keys(DESK).filter(k=>k!=(G.deskLast||''));const k=ks[R()*ks.length|0];G.desk={k,until:G.t+5};G.deskLast=k;
+ const d=DESK[k];news(`${d.ic} Mayor's desk: ${d.n}. Open Challenges to decide.`);sfx('click');if(!panelKind)showDesk()}
+function deskPick(o){const ds=G.desk;if(!ds)return;const d=DESK[ds.k],op=d[o];const c=op.c?op.c():0;if(c&&G.money<c){news(`Not enough funds: this costs $${fmt(c)}.`,'bad');sfx('err');return}
+ const msg=op.f();G.desk=null;G.deskNext=G.t+10+(R()*8|0);G.deskDone=(G.deskDone||0)+1;news(`${d.ic} ${msg}`,o=='a'&&!op.c?'good':'');sfx('good');hud();if(panelKind=='desk')closePanel();else if(panelKind=='chal')showChallenges()}
+function deskHtml(){const ds=G.desk;if(!ds)return'';const d=DESK[ds.k],left=Math.max(1,Math.ceil(ds.until-G.t));
+ return `<h4>Mayor's desk</h4><p style="font-size:15px">${d.ic} <b>${d.n}</b></p><p style="font-size:13px">${d.txt}</p>
+ <div class="mbtns" style="flex-wrap:wrap;gap:6px"><button class="btn" data-dk="a">${d.a.l()}</button><button class="btn" data-dk="b">${d.b.l()}</button></div>
+ <p style="font-size:12px;color:var(--mut)">${left} day${left==1?'':'s'} to decide, otherwise the answer is the second choice.</p>`}
+function showDesk(){openPanel('desk','<h3>Mayor\'s desk</h3>'+deskHtml().replace(/^<h4>[^<]*<\/h4>/,''));deskWire()}
+function deskWire(){pb.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>deskPick(b.dataset.dk));pb.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{if(G.req){focus(G.req.i);CAM.gdist=Math.min(CAM.dist,12);sfx('click')}})}
+function deskDay(){const ds=G.desk;if(ds&&G.t>=ds.until){const d=DESK[ds.k];const msg=d.b.f();G.desk=null;G.deskNext=G.t+10;news(`${d.ic} No answer from the mayor: ${msg}`)}
+ if(G.dmods)G.dmods=G.dmods.filter(m=>G.t<m.until);if(G.apB)G.apB=Math.abs(G.apB)<.3?0:G.apB*.93;
+ if(!G.desk&&ST.pop>=150&&G.t>=(G.deskNext||G.t+R()*6))deskNew();else if(G.deskNext==null)G.deskNext=G.t+4+(R()*6|0)}
+/* citizen requests */
+const REQT={park:{n:'a park',ic:'🌳',hint:'Build a park or play area nearby.'},health:{n:'a clinic',ic:'🏥',hint:'Build a clinic or hospital that reaches this street.'},edu:{n:'a school',ic:'🏫',hint:'Build a school that reaches this street.'},police:{n:'police',ic:'👮',hint:'Build a police station that reaches this street.'},transit:{n:'a bus stop',ic:'🚏',hint:'Put a bus stop or station nearby.'}};
+const REQNAMES=['Amina','Bilal','Chen','Diego','Esra','Farid','Grace','Hana','Ivan','Jaya','Kofi','Lena','Mateo','Nadia','Omar','Priya','Rosa','Sami','Tariq','Yuki','Zara'];
+function reqNew(){const ts=Object.keys(REQT);for(let n=0;n<600;n++){const i=R()*NN|0;if(zone[i]!=1||!lvl[i]||kind[i])continue;const miss=ts.filter(t=>!(COV[t][i]>0));if(!miss.length)continue;
+  const t=miss[R()*miss.length|0];G.req={i,t,who:REQNAMES[R()*REQNAMES.length|0],until:G.t+10,rew:Math.round(Math.max(6000,ST.pop*3)/100)*100};
+  news(`${REQT[t].ic} ${G.req.who} asks for ${REQT[t].n} near their home. 10 days to help. Open Challenges to see where.`);dirty=true;try{buildStatic()}catch(e){}return}}
+function reqDay(){const r=G.req;if(r&&!r.done){if(zone[r.i]!=1||!lvl[r.i]){G.req=null;dirty=true;try{buildStatic()}catch(e){}return}
+  if(COV[r.t][r.i]>0){r.done=1;G.money+=r.rew;dAppr(3);addXP(30);G.reqWins=(G.reqWins||0)+1;news(`🎈 ${r.who} is thrilled: ${REQT[r.t].n} is now nearby! +$${fmt(r.rew)} and happier citizens.`,'good');sfx('good');G.reqNext=G.t+3+(R()*4|0);dirty=true;try{buildStatic()}catch(e){}return}
+  if(G.t>=r.until){r.done=1;dAppr(-2);news(`${r.who} gave up waiting for ${REQT[r.t].n}. People are a little less happy.`,'bad');G.reqNext=G.t+4;dirty=true;try{buildStatic()}catch(e){}}return}
+ if(ST.pop>=100&&G.t>=(G.reqNext||0)&&R()<.35)reqNew()}
+function reqHtml(){const r=G.req;if(!r||r.done&&G.t>(r.until+1))return '<h4>Citizen request</h4><p style="font-size:13px;color:var(--mut)">No requests right now. Residents will ask for parks, schools, clinics, police or bus stops when they lack them.</p>';
+ const q=REQT[r.t],left=Math.max(0,Math.ceil(r.until-G.t));
+ return `<h4>Citizen request</h4><p style="font-size:15px">${q.ic} <b>${r.who}</b> wants ${q.n} near home.</p>`+(r.done?`<p style="font-size:13px">${COV[r.t][r.i]>0?'Done, thank you!':'Time ran out.'}</p>`:`<p style="font-size:13px">${q.hint} Reward $${fmt(r.rew)}. ${left} day${left==1?'':'s'} left.</p><div class="mbtns"><button class="btn" data-rq="1">📍 Show me</button></div>`)}
+/* hooks */
+{const _ap=approval;approval=function(){return clamp(_ap()+(G.apB||0),0,100)}}
+{const _nd=newDay;newDay=function(){_nd();try{deskDay();reqDay()}catch(e){console.error(e)}if(panelKind=='chal')showChallenges()}}
+{const _sc=showChallenges;showChallenges=function(){_sc();const t=pb.querySelector('.tabs'),x=document.createElement('div');x.innerHTML=deskHtml()+reqHtml()+`<p style="font-size:13px;color:var(--mut)">Decisions made: <b>${G.deskDone||0}</b> · Requests granted: <b>${G.reqWins||0}</b></p>`;
+ (t?t.nextElementSibling:pb.firstChild).after(...x.childNodes);deskWire()};REPFN.chal=showChallenges}
 /* ---------- loop ---------- */
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;fxc.width=W*DPR;fxc.height=H*DPR;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(W,H)}}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,900)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);setInterval(()=>{if(cv.clientWidth&&(Math.abs(cv.clientWidth-W)>1||Math.abs(cv.clientHeight-H)>1))resize()},1000);
