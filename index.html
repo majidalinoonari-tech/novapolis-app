@@ -6660,6 +6660,45 @@ function reqHtml(){const r=G.req;if(!r||r.done&&G.t>(r.until+1))return '<h4>Citi
 {const _nd=newDay;newDay=function(){_nd();try{deskDay();reqDay()}catch(e){console.error(e)}if(panelKind=='chal')showChallenges()}}
 {const _sc=showChallenges;showChallenges=function(){_sc();const t=pb.querySelector('.tabs'),x=document.createElement('div');x.innerHTML=deskHtml()+reqHtml()+`<p style="font-size:13px;color:var(--mut)">Decisions made: <b>${G.deskDone||0}</b> · Requests granted: <b>${G.reqWins||0}</b></p>`;
  (t?t.nextElementSibling:pb.firstChild).after(...x.childNodes);deskWire()};REPFN.chal=showChallenges}
+/* ---------- rival city league, daily reward streak, population milestones ---------- */
+const LG_NAMES=['Port Aldren','Cedar Falls','Marivale','Stonebridge','Halcyon Bay','Redmoor','Brightwater','Eastholm','Silverpine','Kestrel Point','Ashford Hills','Lumen City'];
+const LG_STY=[{n:'fast builder',g:1.15,a:60},{n:'happy town',g:.9,a:80},{n:'steady',g:1,a:68},{n:'boom and bust',g:1.05,a:62}];
+const lgScore=(pop,appr)=>Math.round(pop*(.5+appr/100));
+function lgInit(){const base=Math.max(300,ST.pop),used=new Set(),L=[];for(let k=0;k<4;k++){let n;do n=LG_NAMES[R()*LG_NAMES.length|0];while(used.has(n));used.add(n);
+  const s=LG_STY[k];L.push({n,s:k,pop:Math.round(base*(.6+R()*.8)),appr:s.a+(R()*8-4|0)})}G.lg={r:L,m:calMonth(G.t),wins:0,hist:[]}}
+function lgDay(){if(!G.lg){if(ST.pop>=150)lgInit();return}
+ for(const c of G.lg.r){const s=LG_STY[c.s],me=Math.max(200,ST.pop);let g=.004*s.g+(R()-.45)*.01+(me-c.pop)/Math.max(c.pop,1)*.012;if(s.n=='boom and bust'&&R()<.04)g-=.06;
+  c.pop=Math.max(120,Math.round(c.pop*(1+clamp(g,-.08,.05))));c.appr=clamp(c.appr+(s.a-c.appr)*.1+(R()-.5)*3,20,98)}
+ const m=calMonth(G.t);if(m!=G.lg.m){G.lg.m=m;lgPay()}}
+function lgRank(){const me={n:G.name||'Your city',me:1,pop:ST.pop,appr:G.appr};const all=[me,...G.lg.r].map(c=>({...c,sc:lgScore(c.pop,c.appr)}));all.sort((a,b)=>b.sc-a.sc);return all}
+function lgPay(){const all=lgRank(),p=all.findIndex(c=>c.me)+1,rw=[0,30,18,10,4,0][p],cash=Math.round(Math.max(8000,ST.pop*rw*.5)/100)*100*(rw?1:0);
+ G.lg.hist.unshift(p);G.lg.hist.length=Math.min(G.lg.hist.length,12);
+ if(p==1){G.lg.wins++;G.money+=cash;addXP(150);dAppr&&dAppr(3);news(`🥇 Your city topped the regional league this month! +$${fmt(cash)} and +150 XP.`,'good');sfx('good')}
+ else if(cash){G.money+=cash;addXP(40);news(`🏅 League result: you finished #${p} of 5 this month. +$${fmt(cash)}.`,p<=2?'good':'')}
+ else news(`League result: last place this month. ${all[0].n} leads. Grow and keep people happy to climb.`,'bad')}
+function showLeague(){if(!G.lg)lgInit();const all=lgRank(),top=all[0].sc||1,p=all.findIndex(c=>c.me)+1;
+ let h=`<h3>Regional league</h3><p style="font-size:13px;color:var(--mut)">Five cities compete each month. Score = population × happiness. Prizes are paid at the start of every month: 1st place pays the most.</p>`;
+ all.forEach((c,k)=>{h+=`<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:14px;gap:8px"><span>${['🥇','🥈','🥉','4.','5.'][k]} ${c.me?'<b>'+c.n+' (you)</b>':c.n}</span><span style="color:var(--mut);white-space:nowrap">${fmt(c.pop)} · ${Math.round(c.appr)}%</span></div><div style="height:7px;border-radius:4px;background:rgba(127,127,127,.2);margin-top:3px"><div style="height:100%;border-radius:4px;width:${Math.max(3,c.sc/top*100)}%;background:${c.me?'#ff7a45':'#5b8def'}"></div></div></div>`});
+ h+=`<p style="font-size:14px;margin-top:8px">You are <b>#${p}</b> right now. League wins: <b>${G.lg.wins}</b>${G.lg.hist.length?` · Last months: ${G.lg.hist.slice(0,6).map(x=>'#'+x).join(', ')}`:''}</p>`;
+ h+=`<p style="font-size:12px;color:var(--mut)">Rivals: ${G.lg.r.map(c=>`${c.n} (${LG_STY[c.s].n})`).join(', ')}</p>`;
+ h+=mileHtml();openPanel('league',h)}
+/* population milestones: each one adds a permanent +2% to shop and office taxes */
+const MILES=[500,2000,5000,10000,25000,50000,100000,250000,500000,1e6,2.5e6,5e6];
+function mileDay(){const n=G.miles||0;if(n<MILES.length&&ST.pop>=MILES[n]){G.miles=n+1;const cash=Math.round(MILES[n]*2/100)*100;G.money+=cash;addXP(80+n*20);
+ news(`🎖️ Milestone: ${fmt(MILES[n])} people! +$${fmt(cash)} and business taxes are now +${2*(n+1)}% for good.`,'good');sfx('good')}}
+function mileHtml(){const n=G.miles||0,nx=MILES[n];return `<h4>Milestones</h4><p style="font-size:13px">${n} of ${MILES.length} reached · business tax bonus <b>+${2*n}%</b></p>`+(nx?rbar('Next: '+fmt(nx)+' people',Math.min(ST.pop,nx),nx,'linear-gradient(90deg,#3fae55,#f2c12e)',Math.round(Math.min(1,ST.pop/nx)*100)+'%'):'<p>All milestones reached!</p>')}
+/* daily reward: once per real day, bigger with a streak (up to 7) */
+let DAILY_DONE=false;
+function dailyCheck(){if(DAILY_DONE)return;DAILY_DONE=true;let st={};try{st=JSON.parse(localStorage.getItem('skyrise-daily')||'{}')}catch(_){}
+ const today=new Date().toISOString().slice(0,10),yest=new Date(Date.now()-864e5).toISOString().slice(0,10);if(st.d==today)return;
+ const streak=st.d==yest?Math.min(7,(st.s||0)+1):1,cash=Math.round(Math.max(5000,ST.pop*1.5)*streak/100)*100;G.money+=cash;addXP(10*streak);
+ try{localStorage.setItem('skyrise-daily',JSON.stringify({d:today,s:streak}))}catch(_){}
+ news(`🎁 Daily reward, day ${streak} of 7: +$${fmt(cash)}.${streak<7?' Come back tomorrow for more.':' Top streak!'}`,'good');sfx('good');
+ if(!panelKind)openPanel('daily',`<h3>🎁 Daily reward</h3><p style="font-size:15px">Day <b>${streak}</b> of 7 · <b>+$${fmt(cash)}</b></p><div style="display:flex;gap:6px;margin:10px 0">${[1,2,3,4,5,6,7].map(k=>`<div style="flex:1;text-align:center;padding:8px 0;border-radius:10px;background:${k<=streak?'#ff7a45':'rgba(127,127,127,.18)'};color:${k<=streak?'#fff':'inherit'};font-weight:600">${k}</div>`).join('')}</div><p style="font-size:13px;color:var(--mut)">Play on following days to grow the streak. Missing a day starts it again.</p>`)}
+/* hooks */
+{const _nd=newDay;newDay=function(){_nd();try{lgDay();mileDay();if(ST.pop>=20)dailyCheck()}catch(e){console.error(e)}if(panelKind=='league')showLeague()}}
+{const _bu=budget;budget=function(){const b=_bu(),n=G.miles||0;if(n){const d=b.ic*.02*n;b.ic+=d;b.inc+=d;b.net=b.inc-b.exp}return b}}
+REP.splice(2,0,['league','League']);REPFN.league=showLeague;
 /* ---------- loop ---------- */
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;fxc.width=W*DPR;fxc.height=H*DPR;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(W,H)}}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,900)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);setInterval(()=>{if(cv.clientWidth&&(Math.abs(cv.clientWidth-W)>1||Math.abs(cv.clientHeight-H)>1))resize()},1000);
