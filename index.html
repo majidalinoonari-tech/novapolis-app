@@ -1536,7 +1536,7 @@ function calcNearW(){for(let i=0;i<NN;i++){const x=i%N,y=i/N|0;let f=0;for(let d
 
 /* ---------- simulation ---------- */
 const useOf=i=>{if(zone[i]&&lvl[i]&&!kind[i])return lvl[i]*ZUSE[zone[i]];if(isPart(i))return 0;const d=D[kind[i]];return d&&d.use||0};
-const supAt=i=>{if(G.flare)return 0;const d=D[kind[i]];return(d&&d.sup&&!(isPart(i))?d.sup*powF(d.key):0)+(G.deals.buy&&i===ST.edge?BUYMW:0)};
+const supAt=i=>{if(G.flare)return 0;const d=D[kind[i]];return(d&&d.sup&&!(isPart(i))?d.sup*powF(d.key)*(1+.2*upLv(i)):0)+(G.deals.buy&&i===ST.edge?BUYMW:0)};
 /* realistic power: sun and wind change through the day and with the weather, batteries cover the dark hours,
    people use more power in the evening than at night. Fuel, nuclear and water plants run steadily. */
 const PW_SUN=new Set(['solar','rooftopsol','floatsol']),PW_WIND=new Set(['wind','offwind','floatwind']),PW_TIDE=new Set(['tidal','wave','buoypow']);
@@ -1546,7 +1546,7 @@ function windF(){const base=.55+.35*Math.sin(G.t*2.1+Math.sin(G.t*.37)*3);return
 function powF(k){if(PW_SUN.has(k))return sunF();if(k=='csp')return Math.max(.45,sunF()); // molten-salt storage keeps some output at night
  if(PW_WIND.has(k))return Math.min(1.25,windF()+(k=='wind'?0:.15));if(PW_TIDE.has(k))return .55+.45*Math.abs(Math.sin(G.t*Math.PI*2/ .517));
  if(k=='battery')return sunF()<.35?1:.25;return 1}
-function demandF(){const h=hourNow();return h<6?.7:h<9?.92:h<17?1:h<22?1.15:.85}
+function demandF(){const h=hourNow();return(h<6?.7:h<9?.92:h<17?1:h<22?1.15:.85)*evMul('dem')}
 const PW_FIRST=new Set(['health','police','fire','water']);
 const cond=i=>(kind[i]&&kind[i]!==RUB)||zone[i]||(ugA[i]&1);
 const isBld=i=>(zone[i]&&lvl[i]&&!kind[i])||(kind[i]>2&&kind[i]!==RUB&&kind[i]!==RAIL&&!(isPart(i)));
@@ -1621,7 +1621,7 @@ function growth(){let ch=0;
   else if(dm<-.5&&R()<.006){lvl[i]--;ch=1}}
  return ch}
 function waste(){let gen=0,cap=0,tot=0,n=0;
- for(let i=0;i<NN;i++){if(zone[i]&&lvl[i]&&!kind[i])gen+=YIELD[zone[i]][lvl[i]]*.35*(1+polEff('wasteM'));const d=D[kind[i]];if(d&&d.cap&&!isPart(i)&&(!d.use||pow[i]))cap+=d.cap}
+ for(let i=0;i<NN;i++){if(zone[i]&&lvl[i]&&!kind[i])gen+=YIELD[zone[i]][lvl[i]]*.35*(1+polEff('wasteM'));const d=D[kind[i]];if(d&&d.cap&&!isPart(i)&&(!d.use||pow[i]))cap+=d.cap*(1+.25*upLv(i))}
  ST.wgen=Math.round(gen);ST.wcap=cap;const ratio=gen?Math.min(1,cap/gen):1,on=G.peak>=150;
  for(let i=0;i<NN;i++){if(!(zone[i]&&lvl[i]&&!kind[i])){trash[i]=0;continue}if(!on)continue;
   trash[i]=clamp(trash[i]+(COV.waste[i]>0?2.5-8*ratio:2.5),0,100);tot+=trash[i];n++}
@@ -6024,8 +6024,8 @@ function showInfo(i){if(isPart(i))i=anc(i);panelTile=i;const z=zone[i],L=lvl[i],
  h+='<h4>Coverage</h4>'+[['Police','police'],['Fire','fire'],['Health','health'],['Education','edu'],['Parks','park'],['Transit','transit'],['Garbage pickup','waste']].map(([n,k])=>meter(n,COV[k][i]*100,'var(--sky)')).join('');
  if(needs.length)h+=needs.map(n=>`<p class="need">${n}</p>`).join('');
  const rotOK=(k>2&&k!=RAIL&&k!=RUB)||(z&&L&&!k);if(rotOK)h=`<div class="mbtns" style="margin:0 0 8px"><button class="btn on" id="iRot">↻ Rotate</button>${SIGNK.has(d&&d.key)?'<button class="btn" id="iSign">Edit sign text</button>':''}${d&&d.key=='flagpole'?'<button class="btn" id="iFlag">Change flag</button>':''}</div>`+h;
- {const a=anc(i),dd=D[kind[a]];if(dd&&dd.cov&&kind[a]>2&&!isPart(a)){const lv=upLv(a),cost=Math.round((dd.cost||1000)*(lv+1)*.8);h=`<div class="mbtns" style="margin:0 0 8px;align-items:center"><span style="font-size:13px">Level <b>${lv+1}</b> of 3 · reach ${upR(a,dd.r)} tiles</span>${lv<2?`<button class="btn on" id="iUpg">⬆ Upgrade · $${fmt(cost)}</button>`:'<span style="color:var(--gold);font-size:13px">★ Fully upgraded</span>'}</div>`+h}}
- openPanel('info',h);if($('iUpg'))$('iUpg').onclick=()=>{const a=anc(i),dd=D[kind[a]],lv=upLv(a),cost=Math.round((dd.cost||1000)*(lv+1)*.8);if(G.money<cost){news(`Not enough funds: the upgrade costs $${fmt(cost)}.`,'bad');sfx('err');return}G.money-=cost;(G.upg||(G.upg={}))[a]=lv+1;addXP(20+lv*20);refresh();hud();dirty=true;buildStatic();news(`${dd.name} upgraded to level ${lv+2}: it now reaches ${upR(a,dd.r)} tiles.`,'good');sfx('build');showInfo(i)};
+ {const a=anc(i),dd=D[kind[a]];if(dd&&(dd.cov||dd.sup||dd.cap)&&kind[a]>2&&!isPart(a)){const lv=upLv(a),cost=Math.round((dd.cost||1000)*(lv+1)*.8),what=dd.sup?`${fmt(Math.round(dd.sup*(1+.2*lv)))} MW`:dd.cap&&!dd.cov?`${fmt(Math.round(dd.cap*(1+.25*lv)))} t a month`:`reach ${upR(a,dd.r)} tiles`;h=`<div class="mbtns" style="margin:0 0 8px;align-items:center"><span style="font-size:13px">Level <b>${lv+1}</b> of 3 · ${what}</span>${lv<2?`<button class="btn on" id="iUpg">⬆ Upgrade · $${fmt(cost)}</button>`:'<span style="color:var(--gold);font-size:13px">★ Fully upgraded</span>'}</div>`+h}}
+ openPanel('info',h);if($('iUpg'))$('iUpg').onclick=()=>{const a=anc(i),dd=D[kind[a]],lv=upLv(a),cost=Math.round((dd.cost||1000)*(lv+1)*.8);if(G.money<cost){news(`Not enough funds: the upgrade costs $${fmt(cost)}.`,'bad');sfx('err');return}G.money-=cost;(G.upg||(G.upg={}))[a]=lv+1;addXP(20+lv*20);refresh();hud();dirty=true;buildStatic();news(`${dd.name} upgraded to level ${lv+2}: ${dd.sup?`${fmt(Math.round(dd.sup*(1+.2*(lv+1))))} MW`:dd.cap&&!dd.cov?`takes ${fmt(Math.round(dd.cap*(1+.25*(lv+1))))} t a month`:`reaches ${upR(a,dd.r)} tiles`}.`,'good');sfx('build');showInfo(i)};
  if(rotOK)$('iRot').onclick=()=>{const R=G.rot||(G.rot={});R[i]=((R[i]||0)+1)%4;if(!R[i])delete R[i];dirty=true;buildStatic();sfx('click')};
  if($('iFlag'))$('iFlag').onclick=()=>{news('Now flying: '+nextFlag(i)+'.');sfx('click')};
  if($('iSign'))$('iSign').onclick=()=>{const S=G.signs||(G.signs={});const v=prompt('Text on the sign (for example: M5 Lahore / Islamabad)',S[i]||'');if(v!=null){S[i]=v.slice(0,40);signsDirty=1;dirty=true;buildStatic()}}}
@@ -6551,6 +6551,46 @@ bar.addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;c
 /* opening the catalogue never lands on the extra tabs by itself */
 {const _oc=openCat;openCat=function(n){if(n==null){n=curCat>=0&&!CATS[curCat].virt?curCat:CATS.findIndex(c=>!c.virt&&tool!='inspect'&&c.t.includes(tool));if(n<0)n=CATS.findIndex(c=>c.n=='Zones')}_oc(n);const i=$('catSearch');if(i)i.style.display='none'}}
 {const _cc=closeCat;closeCat=function(){_cc();const i=$('catSearch');if(i){i.style.display='none';i.blur()}}}
+/* ---------- city events and weekly challenges ---------- */
+const EVTS={
+ heat:{n:'Heatwave',ic:'🔥',d:[4,7],m:[3,4,5,6],txt:'Air conditioners everywhere: power demand is up 30%. Build or buy more power to avoid blackouts.',dem:1.3},
+ cold:{n:'Cold snap',ic:'❄️',d:[4,6],m:[11,0,1],txt:'Heaters are on in every home: power demand is up 25%.',dem:1.25},
+ monsoon:{n:'Monsoon rains',ic:'🌧️',d:[5,9],m:[6,7,8],txt:'Heavy rain for days. Fires go out fast, but people stay home: shops earn 10% less.',com:.9,rain:1},
+ fest:{n:'Tourist festival',ic:'🎉',d:[5,8],m:null,txt:'Visitors pour in for a big festival: tourism income is doubled.',tour:2},
+ fuel:{n:'Fuel price spike',ic:'⛽',d:[5,8],m:null,txt:'Fuel costs jump: running costs are 15% higher for a few days.',cost:1.15},
+ boom:{n:'Business boom',ic:'📈',d:[6,10],m:null,txt:'Firms are hiring: shop and office taxes are up 20%.',com:1.2},
+ investor:{n:'Investor visit',ic:'💼',d:[1,1],m:null,txt:'An investor likes your city and brings a grant.',grant:1}};
+const evNow=()=>G.evt&&G.t<G.evt.until?EVTS[G.evt.k]:null;
+const evMul=f=>{const e=evNow();return e&&e[f]?e[f]:1};
+function evDay(){if(evNow()){if(G.evt.k=='monsoon'&&SET.weather&&WX.type=='clear')WX={type:'rain',until:G.t+.5};return}
+ if(G.evt&&!G.evt.done){G.evt.done=1;news(`${EVTS[G.evt.k].n} is over.`)}
+ if(R()>.05||ST.pop<200)return;const mo=calMonth(G.day),ks=Object.keys(EVTS).filter(k=>!EVTS[k].m||EVTS[k].m.includes(mo));const k=ks[R()*ks.length|0],e=EVTS[k];
+ const days=e.d[0]+(R()*(e.d[1]-e.d[0]+1)|0);G.evt={k,until:G.t+days};
+ if(e.grant){const g=Math.round(Math.max(20000,ST.pop*15)*(G.appr>55?1:.4));G.money+=g;news(`${e.ic} ${e.n}: a grant of $${fmt(g)}${G.appr>55?'':' (smaller, because people are unhappy)'}.`,'good');sfx('good');G.evt.done=1;return}
+ news(`${e.ic} ${e.n} (${days} days): ${e.txt}`,e.dem||e.cost?'bad':'good');try{asSay&&asSay(`${e.n}: ${e.txt}`)}catch(_){}}
+/* weekly challenges */
+const CHAL={
+ pop:{n:'Grow the city',f:()=>ST.pop,tgt:v=>Math.round(v+Math.max(200,v*.08)),t:(a,b)=>`Reach ${fmt(b)} people`},
+ appr:{n:'Happy citizens',f:()=>Math.round(G.appr),tgt:v=>Math.min(95,Math.max(60,v+5)),t:(a,b)=>`Get happiness to ${b}%`},
+ trees:{n:'Green city',f:()=>{let c=0;for(let i=0;i<NN;i++)if(terr[i]==3&&!kind[i])c++;return c},tgt:v=>v+40,t:(a,b)=>`Plant ${b-a} trees`},
+ parks:{n:'Places to play',f:()=>{let c=0;for(let i=0;i<NN;i++){const d=D[kind[i]];if(d&&d.cat=='fun'&&!isPart(i))c++}return c},tgt:v=>v+3,t:(a,b)=>`Build ${b-a} parks or play areas`},
+ jobs:{n:'Jobs for all',f:()=>ST.jc+ST.ji,tgt:v=>Math.round(v+Math.max(150,v*.08)),t:(a,b)=>`Reach ${fmt(b)} jobs`},
+ clean:{n:'Clean air',f:()=>{let s=0,n=0;for(let i=0;i<NN;i++)if(zone[i]&&lvl[i]){s+=pol[i];n++}return n?Math.round(s/n):0},tgt:v=>Math.max(0,Math.floor(v*.8)),t:(a,b)=>`Lower average pollution to ${b}`,down:1}};
+function chalNew(){const ks=Object.keys(CHAL).filter(k=>!(k=='clean'&&CHAL.clean.f()<3)),k=ks[R()*ks.length|0],c=CHAL[k],base=c.f();
+ G.chal={k,base,tgt:c.tgt(base),until:G.t+7,rew:Math.round(Math.max(15000,ST.pop*8)),xp:60+(R()*60|0)};news(`🏁 New weekly challenge: ${c.t(base,G.chal.tgt)} in 7 days. Reward $${fmt(G.chal.rew)} and ${G.chal.xp} XP.`)}
+function chalDay(){const ch=G.chal;if(!ch||ch.won||G.t>=ch.until){if(ch&&!ch.won&&G.t>=ch.until&&!ch.lost){ch.lost=1;news(`The weekly challenge “${CHAL[ch.k].n}” ran out of time.`)}if(!ch||G.t>=ch.until||ch.won)chalNew();return}
+ const c=CHAL[ch.k],v=c.f(),ok=c.down?v<=ch.tgt:v>=ch.tgt;if(ok){ch.won=1;ch.until=Math.min(ch.until,G.t+1);G.money+=ch.rew;addXP(ch.xp);G.chalWins=(G.chalWins||0)+1;news(`🏆 Challenge done: ${c.n}! +$${fmt(ch.rew)} and +${ch.xp} XP.`,'good');sfx('good')}}
+function chalProgress(){const ch=G.chal;if(!ch)return 0;const c=CHAL[ch.k],v=c.f();return clamp(c.down?(ch.base-v)/Math.max(1,ch.base-ch.tgt):(v-ch.base)/Math.max(1,ch.tgt-ch.base),0,1)}
+function showChallenges(){const ch=G.chal,e=evNow();let h='<h3>Challenges and events</h3>';
+ if(ch){const c=CHAL[ch.k],p=chalProgress(),left=Math.max(0,Math.ceil(ch.until-G.t));
+  h+=`<h4>This week</h4><p style="font-size:15px"><b>${c.n}</b>: ${c.t(ch.base,ch.tgt)}.</p>${rbar(ch.won?'Done':'Progress',p*100,100,ch.won?'#3fae55':'linear-gradient(90deg,#ff7a45,#f2c12e)',Math.round(p*100)+'%')}
+  <p style="font-size:13px;color:var(--mut)">${ch.won?'Finished! A new challenge starts soon.':`${left} day${left==1?'':'s'} left`} · Reward $${fmt(ch.rew)} and ${ch.xp} XP</p>`}
+ h+=`<h4>City event</h4>`+(e?`<p style="font-size:15px">${e.ic} <b>${e.n}</b> · ${Math.max(1,Math.ceil(G.evt.until-G.t))} days left</p><p style="font-size:13px">${e.txt}</p>`:'<p style="font-size:13px;color:var(--mut)">Nothing special right now. Heatwaves, cold snaps, monsoons, festivals and booms come along from time to time.</p>');
+ h+=`<p style="font-size:13px;color:var(--mut);margin-top:10px">Challenges won: <b>${G.chalWins||0}</b></p>`;openPanel('chal',h)}
+/* hooks */
+{const _nd=newDay;newDay=function(){_nd();try{evDay();chalDay()}catch(e){console.error(e)}if(panelKind=='chal')showChallenges()}}
+{const _bu=budget;budget=function(){const b=_bu();const t=evMul('tour'),c=evMul('cost'),m=evMul('com');if(t!=1||c!=1||m!=1){const dt=b.tour*(t-1),dc=b.ic*(m-1),dx=b.exp*(c-1);b.tour+=dt;b.ic+=dc;b.inc+=dt+dc;b.exp+=dx;b.net=b.inc-b.exp}return b}}
+REP.splice(1,0,['chal','Challenges']);REPFN.chal=showChallenges;
 /* ---------- loop ---------- */
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;fxc.width=W*DPR;fxc.height=H*DPR;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(W,H)}}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,900)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);setInterval(()=>{if(cv.clientWidth&&(Math.abs(cv.clientWidth-W)>1||Math.abs(cv.clientHeight-H)>1))resize()},1000);
